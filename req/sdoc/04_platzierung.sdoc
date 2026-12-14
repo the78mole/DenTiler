@@ -111,17 +111,14 @@ TITLE: Regeln
 [REQUIREMENT]
 MID: caef975cc1ef41bea6c42ff416a42ac2
 UID: PLA-010
-STATUS: Abgestimmt
+STATUS: Vorschlag
 AUSBAUSTUFE: Später
 TITLE: Innerhalb der Platinenkontur
 STATEMENT: >>>
-Das Plugin muss jedes Bauteil so platzieren, dass sein Courtyard vollständig innerhalb der Platinenkontur liegt und seine Pads den Abstand zur Platinenkante aus den Design Rules einhalten.
+Das Plugin muss jedes Bauteil so platzieren, dass sein Courtyard vollständig innerhalb der Platinenkontur liegt und seine Pads den Abstand zur Platinenkante aus den Design Rules einhalten. Innere Ausschnitte der Kontur, etwa Luftspalte und Ausfräsungen, darf der Courtyard überdecken. Die Pads müssen den Kantenabstand aber auch zu diesen Ausschnitten einhalten.
 <<<
-COMMENT: >>>
-[Claude] Offen: Stecker ragen oft bewusst über die Kante. Vorschlag: Solche Bauteile setzt der Nutzer von Hand und sperrt sie.
-<<<
-COMMENT: >>>
-[the78mole] Teilweise sind unter Bauteilen Luftspalte/Ausfräsungen vorgesehen, um die Luft- und Kriechstrecken hinsichtlich Spannungsfestigkeit einzuhalten.
+RATIONALE: >>>
+Unter manchen Bauteilen sind Luftspalte oder Ausfräsungen vorgesehen, damit Luft- und Kriechstrecken für die Spannungsfestigkeit eingehalten werden. Stecker, die bewusst über die Kante ragen, setzt der Nutzer von Hand und sperrt sie (siehe [LINK: PLA-003]).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -179,13 +176,10 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Bereich der Platzierung
 STATEMENT: >>>
-Der Nutzer muss den Bereich der Platine vorgeben können, in dem das Plugin die Bauteile platziert. Ohne Vorgabe gilt die gesamte Fläche innerhalb der Platinenkontur.
+Der Nutzer muss den Bereich der Platine vorgeben können, in dem das Plugin die Bauteile platziert. Ohne Vorgabe gilt die gesamte Fläche innerhalb der Platinenkontur. Das Plugin muss eine Hilfe anbieten, die den Nutzer direkt dorthin führt, wo er den Bereich festlegt.
 <<<
 COMMENT: >>>
-[Claude] Offen: Wie gibt der Nutzer den Bereich vor? Denkbar sind eine Regelfläche mit einem bestimmten Namen oder ein Rechteck, das er im PCB-Editor zeichnet und auswählt. KiCad kennt ab Version 9 Regelflächen für die Platzierung je Schaltplanblatt oder Bauteilklasse, die sich dafür anbieten.
-<<<
-COMMENT: >>>
-[the78mole] DenTiler muss einen Shortcut/Hilfestellung anbieten, das zu der Regelflächendefintion führt. Ggf. sollte auch ein DenTiler-Button im Schamtic Editor vorhanden sein, der den entsprechenden Dialog bzw. das Tool öffnet oder ausgewählte Bauteile mit dem entsprechenden Property versieht. Dieser Punkt muss noch erörtert und genau abgestimmt werden.
+Offen, noch abzustimmen: Wie gibt der Nutzer den Bereich vor? Denkbar sind Regelflächen, die KiCad ab Version 9 für die Platzierung je Schaltplanblatt oder Bauteilklasse kennt, eine Regelfläche mit einem bestimmten Namen oder ein Rechteck im PCB-Editor. Ebenfalls offen: ein Knopf von DenTiler im Schaltplan-Editor, der dieses Werkzeug öffnet oder ausgewählten Bauteilen die passende Eigenschaft gibt.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -280,13 +274,10 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Höhe der Bauteile
 STATEMENT: >>>
-Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprints lesen. Die Höhe gilt ab der Bestückungsfläche des Bauteils, also auf der Seite, auf der es liegt. Liegt das Bauteil auf der Unterseite, misst sie von der Unterseite der Platine nach unten. Fehlt das Feld oder ist es nicht lesbar, darf das Plugin dieses Bauteil in keinen Höhenbereich nach [LINK: PLA-025] setzen und muss es dem Nutzer melden.
+Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprints lesen. Die Höhe gilt ab der Bestückungsfläche des Bauteils, also auf der Seite, auf der es liegt. Liegt das Bauteil auf der Unterseite, misst sie von der Unterseite der Platine nach unten. Fehlt das Feld oder ist es nicht lesbar, darf das Plugin dieses Bauteil in keinen Höhenbereich nach [LINK: PLA-025] setzen, muss es dem Nutzer melden und es in der Bauteilliste nach [LINK: PCB-003] hervorheben, zum Beispiel rot hinterlegt. Hat ein solches Bauteil ein 3D-Modell, muss das Plugin anbieten, die Höhe aus dem Modell zu ermitteln und in ``DT_Height`` einzutragen.
 <<<
-COMMENT: >>>
-[Claude] Am 14.12.2026 ergänzt, Feld ``DT_Height`` am selben Tag mit dem Nutzer abgestimmt. Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Am selben Tag entschieden: kein zweites Feld für die Beinchen von Durchsteckbauteilen auf der Gegenseite. Dort gilt der Höhenbereich der anderen Seite nach [LINK: PLA-025], den der Nutzer ebenso festlegen kann.
-<<<
-COMMENT: >>>
-[the78mole] Bauteile ohne Höhenangabe sollen in der Bauteilliste gekennzeichnet werden (z.B. rot hinterlegt). Es muss auch eine Funktion geben, die es aus einem 3D-Modell extrahiert, sofern ein 3D-Modell gesetzt ist.
+RATIONALE: >>>
+Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Für die Beinchen von Durchsteckbauteilen auf der Gegenseite braucht es kein zweites Feld. Dort gilt der Höhenbereich der anderen Seite.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -353,17 +344,11 @@ RELATIONS:
 [REQUIREMENT]
 MID: c3f6f8872f5f4491bf1cd8bd5654f59c
 UID: PLA-032
-STATUS: Abgestimmt
+STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Platz für Leiterbahnen
 STATEMENT: >>>
-Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen.
-<<<
-COMMENT: >>>
-[Claude] Offen: Soll das Plugin die Routbarkeit nur schätzen oder die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter prüfen?
-<<<
-COMMENT: >>>
-[the78mole] Schätzen genügt, wenn die Reserve ausreichend erschient. Wenn es eng werden sollte, ist ein Probelauf des Routing-Kerns für die beteiligten Signale (Versorgung und Ground ggf. ausgenommen) sinnvoll.
+Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen. In der Regel genügt eine Schätzung. Ist die Reserve knapp, muss das Plugin die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter für die beteiligten Netze prüfen. Versorgungs- und Massenetze darf es dabei auslassen.
 <<<
 RELATIONS:
 - TYPE: Parent

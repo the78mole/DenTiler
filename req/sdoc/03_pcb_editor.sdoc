@@ -70,3 +70,24 @@ RELATIONS:
   VALUE: UR-007
 - TYPE: Parent
   VALUE: UR-009
+
+[REQUIREMENT]
+MID: 8fde0920f0984f89835fd0f17b9106f1
+UID: PCB-004
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Bauteil von Hand setzen
+STATEMENT: >>>
+Die Bauteilliste nach [LINK: PCB-003] muss je Bauteil einen Knopf und einen Befehl im Kontextmenü anbieten, die das Bauteil sofort an den Mauszeiger im PCB-Editor hängen, damit der Nutzer es von Hand platziert. Der Vorgang muss sich wie das Verschieben in KiCad mit einem Klick absetzen und mit Escape abbrechen lassen.
+<<<
+RATIONALE: >>>
+Einzelne Bauteile, etwa Stecker oder Bedienelemente, setzt der Nutzer lieber selbst. Er soll sie dafür nicht erst auf der Platine suchen müssen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus dem Vorschlag DT-SYS-VOR-001 des Nutzers übernommen. Zu prüfen: Die IPC-API bietet mit ``interactive_move`` von kicad-python vermutlich genau diesen Ablauf.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+- TYPE: Parent
+  VALUE: UR-009
