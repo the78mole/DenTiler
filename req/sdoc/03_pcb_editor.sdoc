@@ -44,8 +44,29 @@ STATEMENT: >>>
 Das Plugin muss in der Werkzeugleiste des PCB-Editors einen Knopf anbieten, der die Platzierung nach [LINK: PLA-001] startet.
 <<<
 COMMENT: >>>
-[Claude] Aus DiggerRouter PCB-006 übernommen. Offen: Reicht ein Knopf mit Dialog für Umfang und Vorgaben, oder soll die Platzierung ein eigenes Fenster mit einer Bauteilliste erhalten, ähnlich dem Signallisten-Fenster von DiggerRouter?
+[Claude] Aus DiggerRouter PCB-006 übernommen. Am 14.12.2026 entschieden: Die Platzierung erhält ein eigenes Fenster mit einer Bauteilliste, siehe [LINK: PCB-003].
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 166b4cc0004e4bb8b96cf23f47794dbc
+UID: PCB-003
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Fenster mit Bauteilliste
+STATEMENT: >>>
+Das Plugin muss ein Fenster mit einer Liste aller Bauteile der Platine anbieten. Die Liste muss je Bauteil die Referenz, die Seite, ob es gesperrt ist, und die Vorgaben für die Platzierung zeigen. In der Liste muss der Nutzer die Vorgaben je Bauteil ändern können, mindestens die erlaubte Seite nach [LINK: PLA-027], und die Platzierung starten können.
+<<<
+RATIONALE: >>>
+Vorgaben je Bauteil lassen sich in einem einfachen Dialog nicht übersichtlich pflegen. Das Fenster folgt dem Vorbild der Signalliste von DiggerRouter.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+- TYPE: Parent
+  VALUE: UR-009

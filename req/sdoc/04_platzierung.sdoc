@@ -192,7 +192,7 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Bestückungsseite
 STATEMENT: >>>
-In der Voreinstellung muss das Plugin jedes Bauteil auf der Seite der Platine belassen, auf der es liegt. Der Nutzer muss erlauben können, dass das Plugin SMD-Bauteile auf die andere Seite setzt.
+In der Voreinstellung muss das Plugin jedes Bauteil auf der Seite der Platine belassen, auf der es liegt. Der Nutzer muss für alle SMD-Bauteile zusammen erlauben können, dass das Plugin sie auf die andere Seite setzt. Ein Durchsteckbauteil darf das Plugin nur wenden, wenn der Nutzer das für dieses Bauteil nach [LINK: PLA-027] ausdrücklich erlaubt hat.
 <<<
 RATIONALE: >>>
 Einseitige Bestückung ist günstiger. Ob eine Platine beidseitig bestückt wird, entscheidet der Nutzer.
@@ -245,6 +245,66 @@ Eine einheitliche Ausrichtung erleichtert Bestückung, Sichtprüfung und Fehlers
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
+
+[REQUIREMENT]
+MID: 3869a0696ce54c738954eaecb77a6b76
+UID: PLA-025
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Höhenbereiche
+STATEMENT: >>>
+Der Nutzer muss Bereiche der Platine festlegen können, in denen eine größte Bauteilhöhe gilt, getrennt für Oberseite und Unterseite. Das Plugin darf ein Bauteil nur dort platzieren, wo seine Höhe die Grenze auf seiner Seite nicht überschreitet. Ohne Bereich gilt keine Grenze.
+<<<
+RATIONALE: >>>
+Gehäusedeckel, Rippen, Displays oder ein Akku über der Platine lassen nur flache Bauteile zu.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt. Offen: Wie legt der Nutzer die Bereiche fest? Vorschlag: Regelflächen oder Polygone auf einer Benutzerlage (z. B. ``User.1``) mit der Höhe im Namen, etwa ``DT_MaxH_Top=3mm``. Sie lassen sich im PCB-Editor zeichnen und über die IPC-API lesen, ohne eine eigene Lage je Höhe.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: a63745340a31467aaaf57be8ed2bd793
+UID: PLA-026
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Höhe der Bauteile
+STATEMENT: >>>
+Das Plugin muss die Höhe jedes Bauteils kennen, bevor es Höhenbereiche nach [LINK: PLA-025] beachtet. Kennt es die Höhe eines Bauteils nicht, darf es dieses Bauteil in keinen Höhenbereich setzen und muss es dem Nutzer melden.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 ergänzt. Offen: Woher kommt die Höhe? Ein Feld am Footprint (z. B. ``DT_Height``) oder die Bounding Box des 3D-Modells. Das Feld ist einfacher und sicherer.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: 878db07ccda64db1b9e3ccec131d0075
+UID: PLA-027
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Seite je Bauteil festlegen
+STATEMENT: >>>
+Der Nutzer muss für jedes Bauteil festlegen können, ob das Plugin es nur auf der Oberseite, nur auf der Unterseite oder auf beiden Seiten platzieren darf. Diese Vorgabe geht der Voreinstellung aus [LINK: PLA-021] vor, auch für Durchsteckbauteile. Sie muss beim Projekt gespeichert bleiben.
+<<<
+RATIONALE: >>>
+Manche Durchsteckbauteile gehören auf die Unterseite, etwa Stift- und Buchsenleisten zum Stapeln von Platinen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt. Der Nutzer legt die Seite in der Bauteilliste nach [LINK: PCB-003] fest.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+- TYPE: Parent
+  VALUE: UR-014
 
 [[/SECTION]]
 

@@ -149,7 +149,7 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Vorgaben für die Platzierung
 STATEMENT: >>>
-Der Nutzer muss der Platzierung Vorgaben machen können: den Bereich der Platine, die Bestückungsseite, das Raster und die erlaubten Drehungen.
+Der Nutzer muss der Platzierung Vorgaben machen können: den Bereich der Platine, die Bestückungsseite, das Raster, die erlaubten Drehungen und die größte Bauteilhöhe je Bereich und Seite.
 <<<
 RATIONALE: >>>
 Die Fertigung und das Gehäuse schränken ein, wo und wie Bauteile liegen dürfen. Einseitige Bestückung ist zum Beispiel günstiger.
