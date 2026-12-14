@@ -26,7 +26,7 @@ TITLE: Paket für den Plugin-Manager
 [REQUIREMENT]
 MID: 2dd79c4373cd4afa9919201281adb5e9
 UID: BER-001
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Paket für den Plugin-Manager
 STATEMENT: >>>
@@ -42,7 +42,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: afbb00230c4341dca6971085de6ca842
 UID: BER-002
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierungs-Kern aller Plattformen im Paket
 STATEMENT: >>>
@@ -61,7 +61,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 5bbeaa90eea94fb4a279b38c1f298617
 UID: BER-003
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Version des Pakets
 STATEMENT: >>>
@@ -80,7 +80,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 9044717ea1694efcb256a2745f50dfd7
 UID: BER-004
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Versionsbeschreibung mit Prüfsumme
 STATEMENT: >>>
@@ -96,7 +96,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 914bb21d31ba4bc294d1d3f5a807833a
 UID: BER-005
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Reproduzierbares Paket
 STATEMENT: >>>
@@ -121,7 +121,7 @@ TITLE: Repository für den Plugin-Manager
 [REQUIREMENT]
 MID: c8f91d03fbf1473c9cbed4d44bbcdc2f
 UID: BER-010
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Repository für den Plugin-Manager
 STATEMENT: >>>
@@ -140,7 +140,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f333fc5dc3714065aeb8fa6363629d67
 UID: BER-011
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Nur geprüfte Versionen im Repository
 STATEMENT: >>>
@@ -159,7 +159,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 41cf0a825bb045a3aaf003d5b2571e61
 UID: BER-012
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Prüfung gegen das Schema von KiCad
 STATEMENT: >>>
@@ -175,7 +175,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 1695e12e1b0b4fc4b64ed5addb833f64
 UID: BER-013
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Gemeinsames Repository der Plugins
 STATEMENT: >>>
@@ -200,7 +200,7 @@ TITLE: Projektseite
 [REQUIREMENT]
 MID: 4bbb3e398be746ccb187bffac4ba93b3
 UID: BER-020
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Übersichtsseite mit Kennzahlen
 STATEMENT: >>>
@@ -216,7 +216,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 38bfd677866b42a0a7c12ffb6f34c1de
 UID: BER-021
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Kennzahlen zu den Anforderungen
 STATEMENT: >>>
@@ -232,7 +232,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 45c889001e6e4b6cacc593af9986917b
 UID: BER-022
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Testbericht
 STATEMENT: >>>
@@ -248,7 +248,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 0c4e8c299c03498fb9e19e2b26d7a920
 UID: BER-023
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Fehlende Eingaben
 STATEMENT: >>>

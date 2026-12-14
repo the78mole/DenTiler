@@ -28,7 +28,7 @@ TITLE: Umfang
 [REQUIREMENT]
 MID: 1a3647d85d274cb88d7cafa7e9c872ba
 UID: PLA-001
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Umfang der Platzierung
 STATEMENT: >>>
@@ -41,7 +41,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 03417da1448c41e7a58ab1789196fca6
 UID: PLA-002
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Noch nicht platzierte Bauteile
 STATEMENT: >>>
@@ -60,7 +60,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 00665c0d365c450f982468eee4d57b1d
 UID: PLA-003
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Gesperrte Bauteile bleiben
 STATEMENT: >>>
@@ -73,7 +73,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: a679899ec35846018cc4b9322272e9f8
 UID: PLA-004
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bauteile außerhalb des Umfangs bleiben
 STATEMENT: >>>
@@ -86,7 +86,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 0040881f0d934fc1b494acc5aa6794ba
 UID: PLA-005
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bauteile mit Leiterbahnen
 STATEMENT: >>>
@@ -111,14 +111,17 @@ TITLE: Regeln
 [REQUIREMENT]
 MID: caef975cc1ef41bea6c42ff416a42ac2
 UID: PLA-010
-STATUS: Vorschlag
-AUSBAUSTUFE: Basis
+STATUS: Abgestimmt
+AUSBAUSTUFE: Später
 TITLE: Innerhalb der Platinenkontur
 STATEMENT: >>>
 Das Plugin muss jedes Bauteil so platzieren, dass sein Courtyard vollständig innerhalb der Platinenkontur liegt und seine Pads den Abstand zur Platinenkante aus den Design Rules einhalten.
 <<<
 COMMENT: >>>
 [Claude] Offen: Stecker ragen oft bewusst über die Kante. Vorschlag: Solche Bauteile setzt der Nutzer von Hand und sperrt sie.
+<<<
+COMMENT: >>>
+[the78mole] Teilweise sind unter Bauteilen Luftspalte/Ausfräsungen vorgesehen, um die Luft- und Kriechstrecken hinsichtlich Spannungsfestigkeit einzuhalten.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -127,7 +130,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 776ee24727d84145ae570793c15a520b
 UID: PLA-011
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Keine Überlappung
 STATEMENT: >>>
@@ -140,7 +143,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 063c94c9b2224bc1a2089bfa1edf3ea6
 UID: PLA-012
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Sperrflächen beachten
 STATEMENT: >>>
@@ -153,7 +156,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 57e19232980b45d7a1d5a90d0c416c27
 UID: PLA-013
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Durchsteckbauteile und Bohrungen
 STATEMENT: >>>
@@ -181,6 +184,9 @@ Der Nutzer muss den Bereich der Platine vorgeben können, in dem das Plugin die 
 COMMENT: >>>
 [Claude] Offen: Wie gibt der Nutzer den Bereich vor? Denkbar sind eine Regelfläche mit einem bestimmten Namen oder ein Rechteck, das er im PCB-Editor zeichnet und auswählt. KiCad kennt ab Version 9 Regelflächen für die Platzierung je Schaltplanblatt oder Bauteilklasse, die sich dafür anbieten.
 <<<
+COMMENT: >>>
+[the78mole] DenTiler muss einen Shortcut/Hilfestellung anbieten, das zu der Regelflächendefintion führt. Ggf. sollte auch ein DenTiler-Button im Schamtic Editor vorhanden sein, der den entsprechenden Dialog bzw. das Tool öffnet oder ausgewählte Bauteile mit dem entsprechenden Property versieht. Dieser Punkt muss noch erörtert und genau abgestimmt werden.
+<<<
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
@@ -188,7 +194,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 87d82cf0b7de41339138f8276edcdc81
 UID: PLA-021
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bestückungsseite
 STATEMENT: >>>
@@ -204,7 +210,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: fb3af10ea0174edfa98b31818148eef1
 UID: PLA-022
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Drehung
 STATEMENT: >>>
@@ -217,7 +223,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: a53d132d7f794056822227c5af5009b1
 UID: PLA-023
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Raster
 STATEMENT: >>>
@@ -233,7 +239,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: d46cebfe3b58470ebf7edfb83e668257
 UID: PLA-024
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Gleiche Ausrichtung gepolter Bauteile
 STATEMENT: >>>
@@ -279,6 +285,9 @@ Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprin
 COMMENT: >>>
 [Claude] Am 14.12.2026 ergänzt, Feld ``DT_Height`` am selben Tag mit dem Nutzer abgestimmt. Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Am selben Tag entschieden: kein zweites Feld für die Beinchen von Durchsteckbauteilen auf der Gegenseite. Dort gilt der Höhenbereich der anderen Seite nach [LINK: PLA-025], den der Nutzer ebenso festlegen kann.
 <<<
+COMMENT: >>>
+[the78mole] Bauteile ohne Höhenangabe sollen in der Bauteilliste gekennzeichnet werden (z.B. rot hinterlegt). Es muss auch eine Funktion geben, die es aus einem 3D-Modell extrahiert, sofern ein 3D-Modell gesetzt ist.
+<<<
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
@@ -288,7 +297,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 878db07ccda64db1b9e3ccec131d0075
 UID: PLA-027
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Seite je Bauteil festlegen
 STATEMENT: >>>
@@ -315,7 +324,7 @@ TITLE: Güte
 [REQUIREMENT]
 MID: 7d7b4426866047ada3840e3ef3b6a70d
 UID: PLA-030
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Kurze Verbindungen
 STATEMENT: >>>
@@ -328,7 +337,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: ff8d3c30575e47af801a05ee89f6a703
 UID: PLA-031
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Wenige Kreuzungen
 STATEMENT: >>>
@@ -344,7 +353,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: c3f6f8872f5f4491bf1cd8bd5654f59c
 UID: PLA-032
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platz für Leiterbahnen
 STATEMENT: >>>
@@ -353,6 +362,9 @@ Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahne
 COMMENT: >>>
 [Claude] Offen: Soll das Plugin die Routbarkeit nur schätzen oder die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter prüfen?
 <<<
+COMMENT: >>>
+[the78mole] Schätzen genügt, wenn die Reserve ausreichend erschient. Wenn es eng werden sollte, ist ein Probelauf des Routing-Kerns für die beteiligten Signale (Versorgung und Ground ggf. ausgenommen) sinnvoll.
+<<<
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-005
@@ -360,7 +372,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 961c5c190da74fa7bc31fdc45f06b9c5
 UID: PLA-033
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Gewichtung der Netze
 STATEMENT: >>>
@@ -376,7 +388,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 02379b1b62234c188727c40d43fab169
 UID: PLA-034
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bauteile eines Schaltplanblatts
 STATEMENT: >>>
@@ -392,7 +404,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 34baa51922f64966bb97f4f6df772426
 UID: PLA-035
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Stützkondensatoren am Versorgungspin
 STATEMENT: >>>
@@ -405,7 +417,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 046206ea41aa43319bc046944dcd25f3
 UID: PLA-036
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Ziele als Kosten
 STATEMENT: >>>
@@ -423,7 +435,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: cf10c3d315384c4f96aa9fc557b3dc0a
 UID: PLA-037
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Vergleichbares Ergebnis
 STATEMENT: >>>
@@ -448,7 +460,7 @@ TITLE: Ablauf und Rückmeldung
 [REQUIREMENT]
 MID: 9266139287bc4fe694b9cded13fd26ed
 UID: PLA-040
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Ein Undo-Schritt je Platzierung
 STATEMENT: >>>
@@ -461,7 +473,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 1e1ed9c97a004ffb9949a3e0d2975632
 UID: PLA-041
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierung abbrechen
 STATEMENT: >>>
@@ -479,7 +491,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 8ec092a2f4454fdb9385334e8a5e1f60
 UID: PLA-042
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Meldung bei nicht platzierbaren Bauteilen
 STATEMENT: >>>
@@ -492,7 +504,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 25010a4ebc4a4183b66c742e23d39cac
 UID: PLA-043
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Kennzahlen vor und nach der Platzierung
 STATEMENT: >>>
@@ -505,7 +517,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: e987671569bb4c9eba86fa09a02ae945
 UID: PLA-044
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Fortschritt anzeigen
 STATEMENT: >>>

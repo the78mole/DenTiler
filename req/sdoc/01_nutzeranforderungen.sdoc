@@ -49,7 +49,7 @@ TITLE: Bauteile platzieren
 [REQUIREMENT]
 MID: 16afa4767a384901aecd0ae341c01692
 UID: UR-001
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzieren ohne Werkzeugwechsel
 STATEMENT: >>>
@@ -65,7 +65,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 8bc37cd6535f4a859f9608d66793c222
 UID: UR-002
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Umfang der Platzierung wählen
 STATEMENT: >>>
@@ -81,7 +81,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 6324ef4b97b34b028bd45e1a3472855e
 UID: UR-003
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Vorhandene Platzierung schützen
 STATEMENT: >>>
@@ -97,7 +97,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 6a245d83205448d59ec24b96dac634bc
 UID: UR-004
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Regelkonforme Platzierung
 STATEMENT: >>>
@@ -113,7 +113,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 2559c7d2711f4d7c8b9a6c248e776b32
 UID: UR-005
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Routbare Platzierung
 STATEMENT: >>>
@@ -129,7 +129,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: b4cf3da004cd40ff89b2d6b0cea6aa93
 UID: UR-006
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Zusammengehörige Bauteile beieinander
 STATEMENT: >>>
@@ -145,7 +145,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 68e478bef2bd4eb9ba3cd183629e5080
 UID: UR-007
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Vorgaben für die Platzierung
 STATEMENT: >>>
@@ -161,7 +161,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: b670ca90f15346ed8da2cd16b9cb7dd4
 UID: UR-008
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Güte der Platzierung beurteilen
 STATEMENT: >>>
@@ -183,7 +183,7 @@ TITLE: Bedienung
 [REQUIREMENT]
 MID: 3b71940663344fc5947ffd5c1261a908
 UID: UR-009
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Parallel weiterarbeiten
 STATEMENT: >>>
@@ -199,7 +199,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 4291a01890e9464f8bdbcf9cff19f3fe
 UID: UR-010
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Aktionen rückgängig machen
 STATEMENT: >>>
@@ -215,7 +215,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 3cc373b78f7944a5982731b93fd8e924
 UID: UR-011
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Rückmeldung bei Problemen
 STATEMENT: >>>
@@ -228,7 +228,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 9cae56682aa2416e9c69a26d0d832047
 UID: UR-012
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Vergleichbares Ergebnis
 STATEMENT: >>>
@@ -250,7 +250,7 @@ TITLE: Installation, Einstellungen und Stand des Projekts
 [REQUIREMENT]
 MID: 8105bf12eba34f9f828da6a9f3bde55e
 UID: UR-013
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Installation über den Plugin-Manager
 STATEMENT: >>>
@@ -266,7 +266,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: a6370a1e87174c69b20a1bae407c55d0
 UID: UR-014
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Einstellungen bleiben beim Projekt
 STATEMENT: >>>
@@ -282,7 +282,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: ba6a5252f13e402cb9f4241b9fdf7ab0
 UID: UR-015
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Stand des Projekts einsehen
 STATEMENT: >>>

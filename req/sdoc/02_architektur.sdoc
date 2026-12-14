@@ -16,7 +16,7 @@ IMPORT_FROM_FILE: @dentiler
 [REQUIREMENT]
 MID: a57356bacb784e6182635ac436d191fa
 UID: ARCH-001
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Anbindung über die IPC-API
 STATEMENT: >>>
@@ -35,7 +35,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 5e79f39adf24471eb81014c3ebec00f8
 UID: ARCH-002
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Plugin in Python
 STATEMENT: >>>
@@ -51,7 +51,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 16dc7bb3ac7c4d7db20ca90fc205ffa3
 UID: ARCH-003
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierungs-Kern in Rust
 STATEMENT: >>>
@@ -70,7 +70,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 95431a0bea1041bc99b88e797cbd4d87
 UID: ARCH-004
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Eigener Prozess bleibt unsichtbar
 STATEMENT: >>>
@@ -91,7 +91,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: aca5b242b7d24fa082bf948a33e46bbb
 UID: ARCH-005
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Zielversion KiCad 10
 STATEMENT: >>>
@@ -107,7 +107,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: bc40ced8dd4f4758a798c7a7a684e3b3
 UID: ARCH-006
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Unterstützung von KiCad 9
 STATEMENT: >>>
@@ -126,7 +126,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 9562cf7e1407479291768713398cee91
 UID: ARCH-007
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierungs-Kern als eigenständiges Programm
 STATEMENT: >>>
@@ -145,7 +145,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 6b71fad4b83a45f1a8af7742e38dc6ad
 UID: ARCH-008
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierungs-Kern für die laufende Plattform
 STATEMENT: >>>
@@ -163,7 +163,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 09621bcb8ef146849ff8e8ba0c8d3f31
 UID: ARCH-009
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Plugin und Platzierungs-Kern passen zusammen
 STATEMENT: >>>
@@ -182,7 +182,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: dab4a80cccd043128bbce21eddb0c446
 UID: ARCH-010
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Fenster mit wxPython
 STATEMENT: >>>
@@ -201,7 +201,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: de651bab7b2e4d11a2e6108add89e07e
 UID: ARCH-011
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Hinweis bei fehlendem wxPython
 STATEMENT: >>>

@@ -16,7 +16,7 @@ IMPORT_FROM_FILE: @dentiler
 [REQUIREMENT]
 MID: ceb9153a0455484ba5c03970a5c1d4e5
 UID: PCB-001
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Knopf "DenTiler"
 STATEMENT: >>>
@@ -37,7 +37,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f2c1b91c0f5945499e9f1b4b793d5358
 UID: PCB-002
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Knopf "Bauteile platzieren"
 STATEMENT: >>>
@@ -53,7 +53,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 166b4cc0004e4bb8b96cf23f47794dbc
 UID: PCB-003
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Fenster mit Bauteilliste
 STATEMENT: >>>

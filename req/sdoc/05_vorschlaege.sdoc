@@ -18,3 +18,10 @@ MID: 4260a71d513445629e0e432c8eeb3b84
 STATEMENT: >>>
 Vorschläge, die noch keinem Themendokument zugeordnet sind. Ein bestätigter Vorschlag wandert mit neuer UID in das Dokument seines Themengebiets. Derzeit leer.
 <<<
+
+[TEXT]
+MID: 1ec88ee3c9914dbda0682266c086d95a
+UID: DT-SYS-VOR-001
+STATEMENT: >>>
+Die Liste der Bauteile muss einen Button und einen Context-Menü-Befehl enthalten, der ein Bauteil sofort dem Nutzer "in die Hand" gibt, damit dieser es platzieren kann.
+<<<
