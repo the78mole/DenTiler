@@ -1,6 +1,6 @@
 [DOCUMENT]
 MID: a9de44735ff04ced8ad671a2698099d5
-TITLE: DenTiler: Knöpfe im PCB-Editor
+TITLE: DenTiler: Knöpfe und Fenster in KiCad
 UID: DT-SYS-PCB
 VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
 DATE: @GIT_COMMIT_DATETIME
@@ -84,10 +84,28 @@ RATIONALE: >>>
 Einzelne Bauteile, etwa Stecker oder Bedienelemente, setzt der Nutzer lieber selbst. Er soll sie dafür nicht erst auf der Platine suchen müssen.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 aus dem Vorschlag DT-SYS-VOR-001 des Nutzers übernommen. Zu prüfen: Die IPC-API bietet mit ``interactive_move`` von kicad-python vermutlich genau diesen Ablauf.
+[Claude] Am 14.12.2026 aus dem Vorschlag DT-SYS-VOR-001 des Nutzers übernommen. Die IPC-API von KiCad 10 bietet dafür ``Board.interactive_move``. Bis der Nutzer das Bauteil abgesetzt hat, antwortet die API mit ``AS_BUSY``.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
 - TYPE: Parent
   VALUE: UR-009
+
+[REQUIREMENT]
+MID: f1fe614bef5f43d498de9c6e8053af5e
+UID: PCB-005
+STATUS: Vorschlag
+AUSBAUSTUFE: KiCad 11
+TITLE: Knopf im Schaltplan-Editor
+STATEMENT: >>>
+Das Plugin muss im Schaltplan-Editor einen Knopf "DenTiler" anbieten, mit dem der Nutzer den ausgewählten Symbolen die Vorgaben für die Platzierung gibt, mindestens die Zuordnung zu einem Bereich nach [LINK: PLA-020], oder die Bauteilliste nach [LINK: PCB-003] mit diesen Bauteilen öffnet.
+<<<
+RATIONALE: >>>
+Welche Bauteile zusammengehören, entscheidet der Nutzer meist beim Zeichnen des Schaltplans. KiCad 10 hat noch keine IPC-API für den Schaltplan, kicad-python bereitet sie für KiCad 11 vor.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+- TYPE: Parent
+  VALUE: UR-007

@@ -176,10 +176,10 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Bereich der Platzierung
 STATEMENT: >>>
-Der Nutzer muss den Bereich der Platine vorgeben können, in dem das Plugin die Bauteile platziert. Ohne Vorgabe gilt die gesamte Fläche innerhalb der Platinenkontur. Das Plugin muss eine Hilfe anbieten, die den Nutzer direkt dorthin führt, wo er den Bereich festlegt.
+Das Plugin muss die Regelflächen der Platine lesen, für die in KiCad eine Platzierungsregel eingeschaltet ist, und die Bauteile ihrer Quelle innerhalb der Regelfläche platzieren. Als Quelle muss es Schaltplanblätter und Gruppen unterstützen. Bauteile ohne passende Regelfläche platziert es auf der gesamten Fläche innerhalb der Platinenkontur. Die Bauteilliste nach [LINK: PCB-003] muss einen Befehl "Bereich für Auswahl anlegen" anbieten, der den Nutzer direkt zum Anlegen einer solchen Regelfläche für die ausgewählten Bauteile führt.
 <<<
-COMMENT: >>>
-Offen, noch abzustimmen: Wie gibt der Nutzer den Bereich vor? Denkbar sind Regelflächen, die KiCad ab Version 9 für die Platzierung je Schaltplanblatt oder Bauteilklasse kennt, eine Regelfläche mit einem bestimmten Namen oder ein Rechteck im PCB-Editor. Ebenfalls offen: ein Knopf von DenTiler im Schaltplan-Editor, der dieses Werkzeug öffnet oder ausgewählten Bauteilen die passende Eigenschaft gibt.
+RATIONALE: >>>
+KiCad kennt Regelflächen mit Platzierungsregel seit Version 9. Der Nutzer legt die Bereiche damit so fest, wie er es aus KiCad kennt, und sie bleiben mit dem Projekt gespeichert. Die IPC-API von KiCad 10 liefert ``placement_enabled``, ``placement_source_type`` und ``placement_source`` einer Regelfläche. Das Schaltplanblatt eines Bauteils ergibt sich aus seinem ``symbol_path`` und der Hierarchie des Schaltplans.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -305,6 +305,22 @@ RELATIONS:
   VALUE: UR-007
 - TYPE: Parent
   VALUE: UR-014
+
+[REQUIREMENT]
+MID: c8f9e931469f480cb534a32dc500e90d
+UID: PLA-028
+STATUS: Vorschlag
+AUSBAUSTUFE: Später
+TITLE: Weitere Quellen für den Bereich
+STATEMENT: >>>
+Das Plugin muss in Regelflächen nach [LINK: PLA-020] auch die Quellen Bauteilklasse und Design Block unterstützen.
+<<<
+RATIONALE: >>>
+Die IPC-API von KiCad 10 nennt die Bauteilklasse eines Footprints nicht. Das Plugin müsste sie aus den Projektdateien ermitteln oder auf eine spätere API warten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
 
 [[/SECTION]]
 
