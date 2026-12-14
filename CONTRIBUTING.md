@@ -11,8 +11,9 @@ willkommen.
   was erst mit KiCad 11 möglich wird (`KiCad 11`).
   Vielleicht ist deine Idee dort schon geplant.
 - Eröffne für alles, was über eine Kleinigkeit hinausgeht, zuerst ein
-  [Issue](https://github.com/the78mole/DenTiler/issues). So einigen wir uns
-  auf den Weg, bevor du Zeit investierst.
+  [Issue](https://github.com/the78mole/DenTiler/issues) oder eine
+  [Diskussion](https://github.com/the78mole/DenTiler/discussions). So
+  einigen wir uns auf den Weg, bevor du Zeit investierst.
 - Halte jeden Pull Request bei einem Ergebnis, das sich in einem Stück prüfen
   lässt. Trenne Platzierungs-Kern, Oberfläche, Anforderungen und Infrastruktur in
   eine kurze Folge von Pull Requests, wenn sie nicht zusammengehören.
