@@ -1,0 +1,218 @@
+[DOCUMENT]
+MID: 097ad8663c0b46d3bd286f689cdc7006
+TITLE: DenTiler: Architektur
+UID: DT-SYS-ARCH
+VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: ARCH-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[REQUIREMENT]
+MID: a57356bacb784e6182635ac436d191fa
+UID: ARCH-001
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Anbindung über die IPC-API
+STATEMENT: >>>
+Das Plugin muss über die IPC-API von KiCad mit dem Python-Paket ``kicad-python`` auf die Platine zugreifen.
+<<<
+RATIONALE: >>>
+Die SWIG-Schnittstelle ``pcbnew`` ist veraltet und entfällt mit KiCad 11.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-001).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 5e79f39adf24471eb81014c3ebec00f8
+UID: ARCH-002
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Plugin in Python
+STATEMENT: >>>
+Der Teil des Plugins, der mit KiCad spricht und die Bedienoberfläche zeigt, muss in Python geschrieben sein.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-002).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 16dc7bb3ac7c4d7db20ca90fc205ffa3
+UID: ARCH-003
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzierungs-Kern in Rust
+STATEMENT: >>>
+Das Plugin muss die Platzierung der Bauteile in einem Platzierungs-Kern berechnen, der in Rust geschrieben ist.
+<<<
+RATIONALE: >>>
+Die Platzierung ist rechenintensiv wie die Wegsuche. Rust bietet dafür die nötige Geschwindigkeit.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter ARCH-003 und ARCH-013 zusammengeführt. ARCH-013 sah die Platzierung als Modul im Routing-Kern von DiggerRouter vor. DenTiler ist ein eigenes Repository mit eigenem Kern. Offen: Sollen DenTiler und DiggerRouter das Modell der Platine als gemeinsame Rust-Bibliothek teilen, damit DenTiler die Routbarkeit mit der Wegsuche schätzen kann?
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 95431a0bea1041bc99b88e797cbd4d87
+UID: ARCH-004
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Eigener Prozess bleibt unsichtbar
+STATEMENT: >>>
+Das Plugin muss sich aus KiCad heraus starten lassen, ohne dass der Nutzer ein weiteres Programm von Hand starten muss oder ein Konsolenfenster sieht.
+<<<
+RATIONALE: >>>
+Plugins der IPC-API laufen technisch als eigener Prozess. Der Nutzer soll davon nichts merken.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-005).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+- TYPE: Parent
+  VALUE: UR-009
+
+[REQUIREMENT]
+MID: aca5b242b7d24fa082bf948a33e46bbb
+UID: ARCH-005
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Zielversion KiCad 10
+STATEMENT: >>>
+Das Plugin muss mit KiCad 10 arbeiten. Die Implementierung muss gegen KiCad 10 erfolgen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-006).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: bc40ced8dd4f4758a798c7a7a684e3b3
+UID: ARCH-006
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Unterstützung von KiCad 9
+STATEMENT: >>>
+Das Plugin muss auch mit KiCad 9 arbeiten, sofern die Einschränkungen und Abweichungen von KiCad 9 den Code um höchstens 10 % vergrößern. Die Anpassungen für KiCad 9 erfolgen nach der Umsetzung für KiCad 10. Vor KiCad 10.0.1 zeigt KiCad die Ausgabe einer Aktion nicht. Das Plugin muss sie dann in einem Fenster zeigen.
+<<<
+RATIONALE: >>>
+Die IPC-API gibt es seit KiCad 9.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-007).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 9562cf7e1407479291768713398cee91
+UID: ARCH-007
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzierungs-Kern als eigenständiges Programm
+STATEMENT: >>>
+Der Platzierungs-Kern muss ein eigenständiges Programm sein, das KiCad nicht kennt. Das Plugin muss ihm die Platine und die Aufgabe als JSON übergeben und das Ergebnis als JSON zurückbekommen.
+<<<
+RATIONALE: >>>
+Der Kern lässt sich so ohne KiCad bauen und testen. Der Plugin-Manager von KiCad kennt nur das Betriebssystem und keine Prozessorarchitektur, deshalb ist der Kern kein Python-Modul, das zur Python-Version passen müsste.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-014).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 6b71fad4b83a45f1a8af7742e38dc6ad
+UID: ARCH-008
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzierungs-Kern für die laufende Plattform
+STATEMENT: >>>
+Das Plugin muss den Platzierungs-Kern für Linux (x86_64 und aarch64), Windows (x86_64) und macOS (Intel und Apple Silicon) enthalten und beim Start den Kern der laufenden Plattform wählen. Fehlt dieser Kern, muss das Plugin melden, für welche Plattform es keinen gefunden hat.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-015).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: 09621bcb8ef146849ff8e8ba0c8d3f31
+UID: ARCH-009
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Plugin und Platzierungs-Kern passen zusammen
+STATEMENT: >>>
+Das Plugin muss vor dem Platzieren prüfen, ob der Platzierungs-Kern den Stand des Ablaufs kennt, den das Plugin braucht. Einen älteren Kern muss es mit einer Meldung ablehnen, die zur neuen Installation des Plugins auffordert.
+<<<
+RATIONALE: >>>
+Ein älterer Kern würde neuere Einstellungen stillschweigend übergehen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-016).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: dab4a80cccd043128bbce21eddb0c446
+UID: ARCH-010
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Fenster mit wxPython
+STATEMENT: >>>
+Die Fenster des Plugins müssen wxPython verwenden.
+<<<
+RATIONALE: >>>
+Die Fenster sehen damit aus wie die von KiCad und wie die von DiggerRouter.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-017).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: de651bab7b2e4d11a2e6108add89e07e
+UID: ARCH-011
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Hinweis bei fehlendem wxPython
+STATEMENT: >>>
+Lässt sich wxPython nicht laden, muss das Plugin statt eines Fensters melden, welches Python es verwendet, welcher Fehler aufgetreten ist und wie der Nutzer ihn behebt. Unter Linux muss die Meldung das wxPython der Distribution nennen.
+<<<
+RATIONALE: >>>
+Für Linux gibt es wxPython nicht als fertiges Paket auf PyPI. Das Plugin nutzt dort das wxPython der Distribution, das nur sichtbar ist, wenn KiCad das Python der Distribution verwendet.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-018).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-011

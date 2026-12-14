@@ -1,0 +1,22 @@
+# StrictDoc-Export und Cache
+/output/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Rust
+/target/
+
+# PCM-Paket und Repository
+/dist/
+/plugin/bin/
+.pytest_cache/
+
+# Testberichte, Coverage und die Seite für GitHub Pages
+/reports/
+/site/
+/site.tmp/
+.coverage
+.coverage.*

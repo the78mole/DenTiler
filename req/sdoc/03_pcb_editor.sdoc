@@ -1,0 +1,51 @@
+[DOCUMENT]
+MID: a9de44735ff04ced8ad671a2698099d5
+TITLE: DenTiler: Knöpfe im PCB-Editor
+UID: DT-SYS-PCB
+VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: PCB-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[REQUIREMENT]
+MID: ceb9153a0455484ba5c03970a5c1d4e5
+UID: PCB-001
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Knopf "DenTiler"
+STATEMENT: >>>
+Das Plugin muss im PCB-Editor einen Knopf "DenTiler" anbieten, der die Versionen von Plugin, KiCad, Python, wxPython und Platzierungs-Kern, die Plattform und die Zahl der Bauteile der offenen Platine zeigt. Haben Plugin und Platzierungs-Kern verschiedene Versionen, muss die Ausgabe davor warnen.
+<<<
+RATIONALE: >>>
+Mit dem Knopf lässt sich prüfen, ob die Installation über den Plugin-Manager vollständig ist.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter PCB-007 übernommen. Statt der Netze je Routing-Stand zählt der Knopf die Bauteile.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: f2c1b91c0f5945499e9f1b4b793d5358
+UID: PCB-002
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Knopf "Bauteile platzieren"
+STATEMENT: >>>
+Das Plugin muss in der Werkzeugleiste des PCB-Editors einen Knopf anbieten, der die Platzierung nach [LINK: PLA-001] startet.
+<<<
+COMMENT: >>>
+[Claude] Aus DiggerRouter PCB-006 übernommen. Offen: Reicht ein Knopf mit Dialog für Umfang und Vorgaben, oder soll die Platzierung ein eigenes Fenster mit einer Bauteilliste erhalten, ähnlich dem Signallisten-Fenster von DiggerRouter?
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

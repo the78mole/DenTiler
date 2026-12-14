@@ -1,0 +1,267 @@
+[DOCUMENT]
+MID: 69c76d5fce5c4f3681641c670d951dce
+TITLE: DenTiler: Bereitstellung und Projektseite
+UID: DT-SYS-BER
+VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: BER-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[TEXT]
+MID: 6a80f54b466e4cd388796df27758b149
+STATEMENT: >>>
+Dieses Dokument beschreibt, wie das Plugin zum Nutzer kommt und was die Projektseite auf GitHub Pages zeigt. Die Werkzeuge dazu liegen in ``tools/`` und laufen im Workflow ``Build``.
+<<<
+
+[[SECTION]]
+MID: e7ca2be133464670a1b131b5114a15c5
+TITLE: Paket für den Plugin-Manager
+
+[REQUIREMENT]
+MID: 2dd79c4373cd4afa9919201281adb5e9
+UID: BER-001
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Paket für den Plugin-Manager
+STATEMENT: >>>
+Der Build muss das Plugin als ein Paket erzeugen, das der Plugin- und Content-Manager von KiCad 9 und KiCad 10 installieren kann. Das Paket muss die Aktionen des Plugins, deren Symbole und die Liste der benötigten Python-Pakete enthalten.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: afbb00230c4341dca6971085de6ca842
+UID: BER-002
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzierungs-Kern aller Plattformen im Paket
+STATEMENT: >>>
+Das Paket muss den Platzierungs-Kern für jede Plattform aus [LINK: ARCH-008] als ausführbares Programm enthalten. Fehlt der Kern einer Plattform, muss der Build abbrechen und die Plattform nennen.
+<<<
+RATIONALE: >>>
+Der Plugin-Manager unterscheidet nur Windows, macOS und Linux und kennt keine Prozessorarchitektur. Ein Paket für alle Plattformen kommt ohne diese Unterscheidung aus.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: 5bbeaa90eea94fb4a279b38c1f298617
+UID: BER-003
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Version des Pakets
+STATEMENT: >>>
+Jeder Stand auf ``main`` muss eine neue Version ergeben. Plugin und Platzierungs-Kern eines Pakets müssen dieselbe Version tragen. Der Build muss eine Version ablehnen, die der Plugin-Manager nicht annimmt.
+<<<
+RATIONALE: >>>
+Der Plugin-Manager lässt nur Zahlen der Form ``major.minor.patch`` zu.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: 9044717ea1694efcb256a2745f50dfd7
+UID: BER-004
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Versionsbeschreibung mit Prüfsumme
+STATEMENT: >>>
+Der Build muss zu jedem Paket eine Versionsbeschreibung mit der Adresse des Pakets im Release, seiner Größe und seiner SHA-256-Prüfsumme erzeugen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: 914bb21d31ba4bc294d1d3f5a807833a
+UID: BER-005
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Reproduzierbares Paket
+STATEMENT: >>>
+Dieselben Eingaben müssen Byte für Byte dasselbe Paket ergeben.
+<<<
+RATIONALE: >>>
+Nur so lässt sich ein veröffentlichtes Paket aus dem Quelltext nachbauen und mit seiner Prüfsumme vergleichen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: e35f2c0248d44af7b5cd92838123076f
+TITLE: Repository für den Plugin-Manager
+
+[REQUIREMENT]
+MID: c8f91d03fbf1473c9cbed4d44bbcdc2f
+UID: BER-010
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Repository für den Plugin-Manager
+STATEMENT: >>>
+Das Projekt muss auf GitHub Pages ein Repository für den Plugin- und Content-Manager veröffentlichen. Es muss alle veröffentlichten Versionen des Plugins nennen, die neueste zuerst.
+<<<
+RATIONALE: >>>
+Der Nutzer trägt die Adresse des Repositorys einmal im Plugin-Manager ein und bekommt danach jede neue Version angeboten.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: f333fc5dc3714065aeb8fa6363629d67
+UID: BER-011
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Nur geprüfte Versionen im Repository
+STATEMENT: >>>
+Der Build darf eine Version nur in das Repository aufnehmen, wenn ihre Versionsbeschreibung zum Tag ihres Release passt, auf das Paket dieses Release zeigt und Größe und Prüfsumme zum Paket passen. Andernfalls muss der Build abbrechen.
+<<<
+RATIONALE: >>>
+Die Versionsbeschreibung kommt aus einem Release und landet in der öffentlichen Paketliste. Sie darf nicht auf ein fremdes Paket zeigen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: 41cf0a825bb045a3aaf003d5b2571e61
+UID: BER-012
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Prüfung gegen das Schema von KiCad
+STATEMENT: >>>
+Der Build muss die Dateien des Pakets und des Repositorys gegen das Schema prüfen, das KiCad für den Plugin-Manager vorgibt, und bei einer Abweichung abbrechen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[REQUIREMENT]
+MID: 1695e12e1b0b4fc4b64ed5addb833f64
+UID: BER-013
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Gemeinsames Repository der Plugins
+STATEMENT: >>>
+Jedes Release muss Paket und Versionsbeschreibung so anhängen, dass das gemeinsame Repository der Plugins von the78mole in ``the78mole/KiCAD-Mole-Library`` sie aufnehmen kann. Nach einem Release muss der Build dieses Repository benachrichtigen, sofern das Secret ``PCM_REPOSITORY_DISPATCH_TOKEN`` gesetzt ist.
+<<<
+RATIONALE: >>>
+Der Nutzer trägt ein Repository ein und bekommt alle Plugins von the78mole angeboten. Ohne Benachrichtigung erscheint ein neues Release dort spätestens nach dem nächsten Abgleich alle 6 Stunden.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 ergänzt, wie in DiggerRouter umgesetzt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: f4cccde81ef74fd38cbb177f842f974c
+TITLE: Projektseite
+
+[REQUIREMENT]
+MID: 4bbb3e398be746ccb187bffac4ba93b3
+UID: BER-020
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Übersichtsseite mit Kennzahlen
+STATEMENT: >>>
+Die Startseite der Projektseite muss Kennzahlen auf Kacheln zeigen: Stand der Umsetzung der Anforderungen, Anteil der Anforderungen mit Verweis im Code, Ergebnis der Tests und Coverage für Rust und Python. Jede Kachel muss auf eine Seite mit den Einzelheiten führen. Die Kennzahlen müssen zusätzlich in einer Datei ``metrics.json`` stehen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-015
+
+[REQUIREMENT]
+MID: 38bfd677866b42a0a7c12ffb6f34c1de
+UID: BER-021
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Kennzahlen zu den Anforderungen
+STATEMENT: >>>
+Die Übersichtsseite muss die Anforderungen nach ``STATUS`` zählen, für alle Anforderungen und für die Ausbaustufe ``Basis``. Als Verweis im Code zählt nur ein Marker in den Dateien, die auch StrictDoc durchsucht.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-015
+
+[REQUIREMENT]
+MID: 45c889001e6e4b6cacc593af9986917b
+UID: BER-022
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Testbericht
+STATEMENT: >>>
+Die Projektseite muss einen Testbericht zeigen, der je Testlauf die Zahl der bestandenen, fehlgeschlagenen und übersprungenen Tests und zu jedem Fehlschlag die Meldung nennt.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-015
+
+[REQUIREMENT]
+MID: 0c4e8c299c03498fb9e19e2b26d7a920
+UID: BER-023
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Fehlende Eingaben
+STATEMENT: >>>
+Fehlt der Bericht eines Testlaufs oder die Coverage, oder ist die Datei nicht lesbar, muss die Kachel das anzeigen, statt den Bau der Seite abzubrechen. Fehlt der Export der Anforderungen, muss der Bau abbrechen und die zuvor gebaute Seite stehen lassen.
+<<<
+RATIONALE: >>>
+Die Seite soll auch dann erscheinen, wenn Tests fehlschlagen oder abbrechen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 mit den Werkzeugen aus DiggerRouter übernommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-015
+
+[[/SECTION]]

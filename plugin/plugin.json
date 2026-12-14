@@ -1,0 +1,22 @@
+{
+  "$schema": "https://go.kicad.org/api/schemas/v1",
+  "identifier": "com.github.the78mole.dentiler",
+  "name": "DenTiler",
+  "description": "Bauteile direkt in KiCad platzieren",
+  "runtime": {
+    "type": "python",
+    "min_version": "3.10"
+  },
+  "actions": [
+    {
+      "identifier": "dentiler-info",
+      "name": "DenTiler",
+      "description": "Zeigt die Version von DenTiler und die Bauteile der Platine",
+      "show-button": true,
+      "scopes": ["pcb"],
+      "entrypoint": "dentiler_info.py",
+      "icons-light": ["icons/icon-24.png", "icons/icon-48.png"],
+      "icons-dark": ["icons/icon-24.png", "icons/icon-48.png"]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[DOCUMENT]
+MID: aec83d7c1dc642e9bebaa4476a2ac181
+TITLE: DenTiler: Vorschläge
+UID: DT-SYS-VOR
+VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: VOR-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[TEXT]
+MID: 4260a71d513445629e0e432c8eeb3b84
+STATEMENT: >>>
+Vorschläge, die noch keinem Themendokument zugeordnet sind. Ein bestätigter Vorschlag wandert mit neuer UID in das Dokument seines Themengebiets. Derzeit leer.
+<<<

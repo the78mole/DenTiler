@@ -1,0 +1,295 @@
+[DOCUMENT]
+MID: 0ea06b0e20b04ea29ca5fd7040172f3f
+TITLE: DenTiler: Nutzeranforderungen
+UID: DT-NUTZER
+VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: UR-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[[SECTION]]
+MID: 6778d12d29fa40f39bcf750d2e16633c
+TITLE: Einleitung
+
+[TEXT]
+MID: b2b5efd2c906438db77f033799c46276
+STATEMENT: >>>
+DenTiler ist ein Plugin für KiCad. Es platziert Bauteile direkt im
+PCB-Editor: die ausgewählten Bauteile, alle noch nicht platzierten Bauteile
+oder alle Bauteile der Platine. DenTiler ergänzt den Autorouter DiggerRouter
+und den MCP-Server KopperDigger.
+
+Dieses Dokument beschreibt, was der Nutzer mit dem Plugin erreichen will. Die
+Systemanforderungen leiten daraus das Verhalten des Plugins ab. Sie stehen in
+einem Dokument je Themengebiet:
+
+- [LINK: DT-SYS-ARCH]
+- [LINK: DT-SYS-PCB]
+- [LINK: DT-SYS-PLA]
+- [LINK: DT-SYS-BER]
+- [LINK: DT-SYS-VOR]
+
+Der erste Entwurf der Anforderungen an die Platzierung stammt aus DiggerRouter
+(Pull Request the78mole/DiggerRouter#42). Die Nutzeranforderungen UR-001 bis
+UR-008 hießen dort UR-024 bis UR-031.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: e30669ed4d704a58a7e473dbe923bcef
+TITLE: Bauteile platzieren
+
+[REQUIREMENT]
+MID: 16afa4767a384901aecd0ae341c01692
+UID: UR-001
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzieren ohne Werkzeugwechsel
+STATEMENT: >>>
+Der Nutzer muss Bauteile vom Plugin auf der Platine platzieren lassen können, ohne KiCad zu verlassen und ohne die Platine zu exportieren oder zu importieren.
+<<<
+RATIONALE: >>>
+Die Platzierung bestimmt, wie gut sich eine Platine routen lässt. Der Nutzer soll Platzieren (DenTiler) und Routen (DiggerRouter) im selben Werkzeug ausführen und zwischen beiden wechseln können.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-024) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 8bc37cd6535f4a859f9608d66793c222
+UID: UR-002
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Umfang der Platzierung wählen
+STATEMENT: >>>
+Der Nutzer muss wählen können, ob das Plugin die ausgewählten Bauteile, alle noch nicht platzierten Bauteile oder alle Bauteile der Platine platziert.
+<<<
+RATIONALE: >>>
+Nach einer Änderung im Schaltplan kommen einzelne Bauteile hinzu. Der Nutzer will dann nur diese platzieren lassen und den Rest der Platine behalten.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-025) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 6324ef4b97b34b028bd45e1a3472855e
+UID: UR-003
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Vorhandene Platzierung schützen
+STATEMENT: >>>
+Der Nutzer muss sich darauf verlassen können, dass die Platzierung gesperrte Bauteile und Bauteile außerhalb des gewählten Umfangs nicht bewegt.
+<<<
+RATIONALE: >>>
+Stecker, Befestigungslöcher und Bedienelemente haben eine feste Position, die das Gehäuse vorgibt. Der Nutzer setzt sie von Hand und sperrt sie.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-026) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 6a245d83205448d59ec24b96dac634bc
+UID: UR-004
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Regelkonforme Platzierung
+STATEMENT: >>>
+Der Nutzer muss sich darauf verlassen können, dass vom Plugin platzierte Bauteile innerhalb der Platine liegen, sich nicht überlappen und die Design Rules der Platine einhalten.
+<<<
+RATIONALE: >>>
+Eine Platzierung mit DRC-Fehlern muss der Nutzer von Hand nacharbeiten.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-027) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 2559c7d2711f4d7c8b9a6c248e776b32
+UID: UR-005
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Routbare Platzierung
+STATEMENT: >>>
+Der Nutzer muss eine Platzierung erhalten, die sich gut routen lässt: kurze Verbindungen, wenige Kreuzungen und genug Platz für die Leiterbahnen.
+<<<
+RATIONALE: >>>
+Der Nutzen der Platzierung zeigt sich erst im Routing. Eine dichte Packung ohne Rücksicht auf die Netze lässt sich schlecht oder gar nicht routen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-028) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: b4cf3da004cd40ff89b2d6b0cea6aa93
+UID: UR-006
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Zusammengehörige Bauteile beieinander
+STATEMENT: >>>
+Der Nutzer muss sich darauf verlassen können, dass das Plugin Bauteile, die im Schaltplan zusammengehören, auch auf der Platine beieinander platziert. Ein Stützkondensator muss nahe am Versorgungspin liegen, den er stützt.
+<<<
+RATIONALE: >>>
+Eine Platzierung, die nur die Leitungslänge minimiert, verteilt die Bauteile einer Funktionsgruppe über die Platine. Der Nutzer findet sie dann nicht wieder, und Schaltungsteile wie Stützkondensatoren verlieren ihre Wirkung.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-029) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 68e478bef2bd4eb9ba3cd183629e5080
+UID: UR-007
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Vorgaben für die Platzierung
+STATEMENT: >>>
+Der Nutzer muss der Platzierung Vorgaben machen können: den Bereich der Platine, die Bestückungsseite, das Raster und die erlaubten Drehungen.
+<<<
+RATIONALE: >>>
+Die Fertigung und das Gehäuse schränken ein, wo und wie Bauteile liegen dürfen. Einseitige Bestückung ist zum Beispiel günstiger.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-030) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: b670ca90f15346ed8da2cd16b9cb7dd4
+UID: UR-008
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Güte der Platzierung beurteilen
+STATEMENT: >>>
+Der Nutzer muss das Ergebnis einer Platzierung mit dem Stand davor vergleichen können.
+<<<
+RATIONALE: >>>
+Der Nutzer entscheidet damit, ob er die Platzierung übernimmt oder rückgängig macht.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-031) und auf die Platzierung angepasst.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 38388ca3915a4b78b3deb097445c6298
+TITLE: Bedienung
+
+[REQUIREMENT]
+MID: 3b71940663344fc5947ffd5c1261a908
+UID: UR-009
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Parallel weiterarbeiten
+STATEMENT: >>>
+Der Nutzer muss im PCB-Editor weiterarbeiten können, während das Plugin arbeitet oder ein Fenster des Plugins offen ist.
+<<<
+RATIONALE: >>>
+Der Nutzer kennt dieses Verhalten vom DRC-Fenster in KiCad.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-008) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 4291a01890e9464f8bdbcf9cff19f3fe
+UID: UR-010
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Aktionen rückgängig machen
+STATEMENT: >>>
+Der Nutzer muss jede Aktion des Plugins im PCB-Editor rückgängig machen können.
+<<<
+RATIONALE: >>>
+Eine Platzierung bewegt viele Bauteile auf einmal. Von Hand ließe sie sich nicht zurücknehmen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-010) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 3cc373b78f7944a5982731b93fd8e924
+UID: UR-011
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Rückmeldung bei Problemen
+STATEMENT: >>>
+Der Nutzer muss erfahren, wenn das Plugin eine Aktion nicht oder nur teilweise ausführen konnte.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-011) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 9cae56682aa2416e9c69a26d0d832047
+UID: UR-012
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Vergleichbares Ergebnis
+STATEMENT: >>>
+Der Nutzer muss bei gleicher Platine und gleichen Einstellungen eine Platzierung vergleichbarer Güte erhalten.
+<<<
+RATIONALE: >>>
+Nur so kann der Nutzer die Wirkung einer geänderten Einstellung beurteilen. Dieselbe Platzierung ist nicht gefordert, damit Verfahren mit Zufallsanteil möglich bleiben, etwa Simulated Annealing oder evolutionäre Algorithmen.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter UR-018 abgeleitet. Beantwortet die offene Frage an PLA-037 aus dem Übergabedokument mit einer eigenen Nutzeranforderung.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 3cff3bbdc32641c8afbfdefac1418840
+TITLE: Installation, Einstellungen und Stand des Projekts
+
+[REQUIREMENT]
+MID: 8105bf12eba34f9f828da6a9f3bde55e
+UID: UR-013
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Installation über den Plugin-Manager
+STATEMENT: >>>
+Der Nutzer muss das Plugin über den Plugin- und Content-Manager von KiCad installieren und aktualisieren können, ohne Dateien von Hand zu kopieren. Das Plugin muss im gemeinsamen Repository der Plugins von the78mole stehen.
+<<<
+RATIONALE: >>>
+Der Nutzer trägt ein Repository ein und bekommt DenTiler, DiggerRouter und KopperDigger zusammen angeboten.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-032) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: a6370a1e87174c69b20a1bae407c55d0
+UID: UR-014
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Einstellungen bleiben beim Projekt
+STATEMENT: >>>
+Der Nutzer muss seine Einstellungen für das Platzieren nur einmal je Projekt vornehmen. Öffnet er das Projekt erneut, müssen sie wieder gelten.
+<<<
+RATIONALE: >>>
+Bestückungsseite, Raster und gesperrte Bereiche hängen an der Platine und nicht am Rechner.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-033) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: ba6a5252f13e402cb9f4241b9fdf7ab0
+UID: UR-015
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Stand des Projekts einsehen
+STATEMENT: >>>
+Der Nutzer muss auf einer Seite im Netz sehen können, wie weit die Anforderungen umgesetzt sind und was die automatischen Tests ergeben.
+<<<
+COMMENT: >>>
+[Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-034) und auf die Platzierung angepasst.
+<<<
+
+[[/SECTION]]

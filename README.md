@@ -1,0 +1,150 @@
+# DenTiler
+
+[![Build](https://github.com/the78mole/DenTiler/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/DenTiler/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/the78mole/DenTiler?label=release)](https://github.com/the78mole/DenTiler/releases/latest)
+[![GitHub Pages](https://img.shields.io/github/deployments/the78mole/DenTiler/github-pages?label=pages)](https://the78mole.github.io/DenTiler/)
+[![KiCad PCM](https://img.shields.io/badge/KiCad%20PCM-repository.json-314CB0)](https://the78mole.github.io/KiCAD-Mole-Library/repository.json)
+[![KiCad](https://img.shields.io/badge/KiCad-9%20%7C%2010-314CB0)](https://www.kicad.org/)
+[![License: MIT](https://img.shields.io/github/license/the78mole/DenTiler)](LICENSE)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
+[![Sourcery](https://img.shields.io/badge/Sourcery-Reviews-FF7A00)](https://sourcery.ai)
+
+Ein Plugin für KiCad, das Bauteile direkt im PCB-Editor platziert
+(Auto-Placer): die ausgewählten Bauteile, alle noch nicht platzierten Bauteile
+oder alle nicht gesperrten Bauteile der Platine. DenTiler ergänzt den
+Autorouter [DiggerRouter](https://github.com/the78mole/DiggerRouter) und den
+KiCad-MCP-Server [KopperDigger](https://github.com/the78mole/KopperDigger).
+
+**Stand:** Das Repository steht, die Platzierung selbst noch nicht. Das Plugin
+bringt bisher nur die Aktion "DenTiler", mit der sich die Installation prüfen
+lässt. Was DenTiler können soll, beschreiben die
+[Anforderungen](https://the78mole.github.io/DenTiler/anforderungen/). Der erste
+Entwurf stammt aus DiggerRouter
+([Pull Request #42](https://github.com/the78mole/DiggerRouter/pull/42)).
+
+## Installation in KiCad
+
+DenTiler wird zusammen mit den anderen KiCad-Plugins von the78mole
+(DiggerRouter, KopperDigger) im gemeinsamen Repository für den Plugin-Manager
+angeboten, gepflegt in
+[KiCAD-Mole-Library](https://github.com/the78mole/KiCAD-Mole-Library):
+
+```text
+https://the78mole.github.io/KiCAD-Mole-Library/repository.json
+```
+
+Wer nur DenTiler möchte, kann auch das eigene Repository eintragen. Es enthält
+dieselben Pakete:
+
+```text
+https://the78mole.github.io/DenTiler/pcm/repository.json
+```
+
+1. In KiCad den **Plugin- und Inhaltsmanager** öffnen.
+2. **Verwalten...** wählen und die Adresse oben als neues Repository
+   eintragen.
+3. Das Repository "the78mole KiCad Plugins" (bzw. beim eigenen Repository
+   "DenTiler KiCad repository") in der Auswahlliste wählen.
+4. **DenTiler** installieren und die Änderungen anwenden.
+
+Das Plugin braucht die IPC-API: In den Einstellungen von KiCad unter
+**Plugins** die Option **KiCad-API aktivieren** einschalten.
+
+## Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| [`plugin`](plugin) | Python-Plugin für die IPC-API, wird im Paket zu `plugins/` |
+| [`core`](core) | Platzierungs-Kern `dentiler-core` in Rust |
+| [`pcm`](pcm) | Metadaten und Icon für den Plugin-Manager |
+| [`tools/build_pcm.py`](tools/build_pcm.py) | Baut Paket, `packages.json` und `repository.json` |
+| [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
+| [`req`](req) | Anforderungen als StrictDoc-Dokumente |
+| [`tests`](tests) | Python-Tests für Plugin und Werkzeuge |
+
+## Plugin und Platzierungs-Kern
+
+Das Plugin liest die Platine über die IPC-API von KiCad (`kicad-python`) und
+übergibt die Aufgabe als JSON an den Kern. Der Kern ist ein eigenes Programm
+in Rust und kennt KiCad nicht. Das Paket enthält ihn für Linux (x86_64,
+aarch64), Windows (x86_64) und macOS (Intel und Apple Silicon). Das Plugin
+wählt beim Start den Kern der laufenden Plattform.
+
+```sh
+dentiler-core --version
+echo '{"schema": 1, "command": "ping"}' | dentiler-core run
+```
+
+## Versionen und Releases
+
+Jeder Push auf `main` ergibt eine neue Version. Der Workflow
+[`Build`](.github/workflows/build.yml) berechnet sie mit
+[`paulhatch/semantic-version`](https://github.com/PaulHatch/semantic-version)
+aus den Commit-Nachrichten seit dem letzten Tag:
+
+| Commit-Nachricht | Wirkung | Beispiel |
+| --- | --- | --- |
+| enthält `!:` oder `BREAKING CHANGE:` | erste Stelle | 1.4.2 wird 2.0.0 |
+| enthält `feat:` oder `feat(bereich):` | mittlere Stelle | 1.4.2 wird 1.5.0 |
+| alles andere | letzte Stelle | 1.4.2 wird 1.4.3 |
+
+Der Workflow setzt den Tag `v<version>`, legt ein Release an und veröffentlicht
+GitHub Pages neu:
+
+- **Release:** `DenTiler-<version>-pcm.zip` (Paket für den Plugin-Manager),
+  `pcm-version.json` (Adresse, Größe und SHA-256 des Pakets) und
+  `DenTiler-Anforderungen-v<version>.html`.
+- **GitHub Pages:** die [Übersichtsseite](https://the78mole.github.io/DenTiler/)
+  im Wurzelverzeichnis und das eigene PCM-Repository unter `/pcm/`.
+- **Gemeinsames PCM-Repository:** Nach dem Release stößt der Workflow den
+  Abgleich in KiCAD-Mole-Library an, wenn das Secret
+  `PCM_REPOSITORY_DISPATCH_TOKEN` gesetzt ist. Sonst erscheint die neue
+  Version dort spätestens nach 6 Stunden.
+
+Bei einem Pull Request baut der Workflow alles und prüft die Dateien gegen die
+Schemas von KiCad, veröffentlicht aber nichts. Das Paket hängt als Artefakt
+`pcm-paket` am Lauf, die Übersichtsseite als Artefakt `seite`.
+
+### Übersichtsseite
+
+Die Startseite von GitHub Pages zeigt Kennzahlen auf Kacheln: Stand der
+Umsetzung der Anforderungen, Verknüpfung mit dem Code, Tests und die
+Test-Coverage für Rust und Python. Jede Kachel führt zu den Einzelheiten. Die
+Kennzahlen stehen auch in `/metrics.json`.
+
+## Lokal bauen
+
+```sh
+pip install -r requirements-dev.txt
+cargo test
+cargo build
+pytest tests
+
+# Kern für die eigene Plattform bauen und paketieren (hier Linux x86_64)
+cargo build --release
+mkdir -p dist/core/linux-x86_64
+cp target/release/dentiler-core dist/core/linux-x86_64/
+python tools/build_pcm.py package --version 0.0.0 --core-dir dist/core --allow-missing-platforms
+```
+
+Das ZIP in `dist` lässt sich im Plugin-Manager mit **Aus ZIP-Datei
+installieren...** einspielen. Für die Entwicklung ohne Paket zeigt die
+Umgebungsvariable `DENTILER_CORE` auf einen selbst gebauten Kern.
+
+## Anforderungen
+
+Die Anforderungen stehen als StrictDoc-Dokumente in [`req/sdoc`](req/sdoc).
+[`req/README.md`](req/README.md) beschreibt den Export und das Ändern im
+Browser. Der aktuelle Stand von `main` ist unter
+<https://the78mole.github.io/DenTiler/anforderungen/> veröffentlicht.
+
+## Mitmachen
+
+Fehlerberichte, Wünsche und Pull Requests sind willkommen.
+[CONTRIBUTING.md](CONTRIBUTING.md) beschreibt den Ablauf, die
+Entwicklungsumgebung und die Checkliste für Pull Requests. Sicherheitslücken
+bitte wie in [SECURITY.md](SECURITY.md) beschrieben melden.
+
+## Lizenz
+
+DenTiler steht unter der [MIT-Lizenz](LICENSE).
