@@ -253,13 +253,13 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Höhenbereiche
 STATEMENT: >>>
-Der Nutzer muss Bereiche der Platine festlegen können, in denen eine größte Bauteilhöhe gilt, getrennt für Oberseite und Unterseite. Das Plugin darf ein Bauteil nur dort platzieren, wo seine Höhe die Grenze auf seiner Seite nicht überschreitet. Ohne Bereich gilt keine Grenze.
+Der Nutzer muss Bereiche der Platine festlegen können, in denen eine größte Bauteilhöhe gilt, getrennt für Oberseite und Unterseite. Ein Höhenbereich ist eine geschlossene Fläche (Regelfläche oder Polygon) auf einer Benutzerlage, deren Name die Seite und die Höhe nennt: ``DT_MaxH_Top=<Höhe>`` für die Oberseite, ``DT_MaxH_Bot=<Höhe>`` für die Unterseite, zum Beispiel ``DT_MaxH_Top=3mm``. Das Plugin darf ein Bauteil nur dort platzieren, wo seine Höhe die Grenze auf seiner Seite nicht überschreitet. Überlappen sich Bereiche derselben Seite, gilt die kleinste Grenze. Ohne Bereich gilt keine Grenze.
 <<<
 RATIONALE: >>>
 Gehäusedeckel, Rippen, Displays oder ein Akku über der Platine lassen nur flache Bauteile zu.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt. Offen: Wie legt der Nutzer die Bereiche fest? Vorschlag: Regelflächen oder Polygone auf einer Benutzerlage (z. B. ``User.1``) mit der Höhe im Namen, etwa ``DT_MaxH_Top=3mm``. Sie lassen sich im PCB-Editor zeichnen und über die IPC-API lesen, ohne eine eigene Lage je Höhe.
+[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt, Form der Bereiche am selben Tag mit dem Nutzer abgestimmt. Zu prüfen: Liefert die IPC-API den Namen eines Polygons auf einer Benutzerlage, oder nur den einer Regelfläche?
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -274,10 +274,10 @@ STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Höhe der Bauteile
 STATEMENT: >>>
-Das Plugin muss die Höhe jedes Bauteils kennen, bevor es Höhenbereiche nach [LINK: PLA-025] beachtet. Kennt es die Höhe eines Bauteils nicht, darf es dieses Bauteil in keinen Höhenbereich setzen und muss es dem Nutzer melden.
+Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprints lesen. Die Höhe gilt ab der Bestückungsfläche des Bauteils, also auf der Seite, auf der es liegt. Liegt das Bauteil auf der Unterseite, misst sie von der Unterseite der Platine nach unten. Fehlt das Feld oder ist es nicht lesbar, darf das Plugin dieses Bauteil in keinen Höhenbereich nach [LINK: PLA-025] setzen und muss es dem Nutzer melden.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 ergänzt. Offen: Woher kommt die Höhe? Ein Feld am Footprint (z. B. ``DT_Height``) oder die Bounding Box des 3D-Modells. Das Feld ist einfacher und sicherer.
+[Claude] Am 14.12.2026 ergänzt, Feld ``DT_Height`` am selben Tag mit dem Nutzer abgestimmt. Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Offen: Die Beinchen eines Durchsteckbauteils ragen auf der anderen Seite heraus. Braucht es dafür ein zweites Feld, etwa ``DT_HeightBack``?
 <<<
 RELATIONS:
 - TYPE: Parent
