@@ -277,7 +277,7 @@ STATEMENT: >>>
 Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprints lesen. Die Höhe gilt ab der Bestückungsfläche des Bauteils, also auf der Seite, auf der es liegt. Liegt das Bauteil auf der Unterseite, misst sie von der Unterseite der Platine nach unten. Fehlt das Feld oder ist es nicht lesbar, darf das Plugin dieses Bauteil in keinen Höhenbereich nach [LINK: PLA-025] setzen und muss es dem Nutzer melden.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 ergänzt, Feld ``DT_Height`` am selben Tag mit dem Nutzer abgestimmt. Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Offen: Die Beinchen eines Durchsteckbauteils ragen auf der anderen Seite heraus. Braucht es dafür ein zweites Feld, etwa ``DT_HeightBack``?
+[Claude] Am 14.12.2026 ergänzt, Feld ``DT_Height`` am selben Tag mit dem Nutzer abgestimmt. Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Am selben Tag entschieden: kein zweites Feld für die Beinchen von Durchsteckbauteilen auf der Gegenseite. Dort gilt der Höhenbereich der anderen Seite nach [LINK: PLA-025], den der Nutzer ebenso festlegen kann.
 <<<
 RELATIONS:
 - TYPE: Parent
