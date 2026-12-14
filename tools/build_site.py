@@ -39,6 +39,10 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
+#: Logo auf der Startseite und Symbol im Tab des Browsers, relativ zur Wurzel.
+LOGO = Path("docs") / "logo.png"
+ICON = Path("pcm") / "resources" / "icon.png"
+
 REPO_URL = "https://github.com/the78mole/DenTiler"
 PCM_URL = "https://the78mole.github.io/KiCAD-Mole-Library/repository.json"
 OWN_PCM_URL = "https://the78mole.github.io/DenTiler/pcm/repository.json"
@@ -294,6 +298,8 @@ body {
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 56px; }
+header .logo { float: right; width: 160px; height: 160px; margin: 0 0 16px 24px; border-radius: 16px; }
+@media (max-width: 600px) { header .logo { float: none; display: block; margin: 0 auto 16px; } }
 header h1 { margin: 0; font-size: 32px; line-height: 1.2; }
 header p { margin: 8px 0 0; color: var(--text-secondary); max-width: 70ch; }
 a { color: var(--link); }
@@ -366,10 +372,11 @@ def percent(part: int, total: int) -> float:
     return 100.0 * part / total if total else 0.0
 
 
-def page(title: str, body: str) -> str:
+def page(title: str, body: str, base: str = "") -> str:
     return (
         '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f'<link rel="icon" type="image/png" href="{base}favicon.png">\n'
         f"<title>{esc(title)}</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>\n"
         f"{body}\n</main>\n</body>\n</html>\n"
     )
@@ -498,6 +505,7 @@ def landing_page(metrics: dict, has: dict) -> str:
         ),
     ]
     body = f"""<header>
+<img class="logo" src="logo.png" alt="Logo von DenTiler" width="160" height="160">
 <h1>DenTiler</h1>
 <p>Plugin für KiCad, das Bauteile direkt im PCB-Editor platziert. Diese Seite zeigt
 den Stand von <code>main</code>. Jede Kachel führt zu den Einzelheiten.</p>
@@ -566,7 +574,7 @@ def tests_page(suites: list[TestSuite], metrics: dict) -> str:
             f"</thead><tbody>{''.join(body)}</tbody></table>"
         )
     parts.append(f"<footer>{stamp(metrics['version'], metrics['commit'], metrics['built'])}</footer>")
-    return page("DenTiler: Testbericht", "\n".join(parts))
+    return page("DenTiler: Testbericht", "\n".join(parts), base="../")
 
 
 # ---------------------------------------------------------------------------
@@ -596,6 +604,10 @@ def build(args: argparse.Namespace) -> dict:
     out.mkdir(parents=True)
 
     shutil.copytree(args.strictdoc, out / "anforderungen")
+    # Logo und Symbol der Seite (BER-020).
+    for source, name in [(args.root / LOGO, "logo.png"), (args.root / ICON, "favicon.png")]:
+        if source.is_file():
+            shutil.copyfile(source, out / name)
 
     suites = []
     for item in args.junit:

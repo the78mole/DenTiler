@@ -1,5 +1,7 @@
 # DenTiler
 
+<p align="center"><img src="docs/logo.png" alt="Logo von DenTiler: ein Maulwurf mit Bauhelm setzt Bauteile auf eine Platine" width="320"></p>
+
 [![Build](https://github.com/the78mole/DenTiler/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/DenTiler/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/the78mole/DenTiler?label=release)](https://github.com/the78mole/DenTiler/releases/latest)
 [![GitHub Pages](https://img.shields.io/github/deployments/the78mole/DenTiler/github-pages?label=pages)](https://the78mole.github.io/DenTiler/)

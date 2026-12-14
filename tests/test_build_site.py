@@ -182,3 +182,16 @@ def test_fehlender_export_bricht_ab(repo: Path) -> None:
     (repo / "export" / "index.html").unlink()
     with pytest.raises(SystemExit):
         build(repo)
+
+
+def test_logo_und_symbol_der_seite(repo: Path) -> None:
+    """@relation(BER-020, scope=function)"""
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "logo.png").write_bytes(b"logo")
+    (repo / "pcm" / "resources").mkdir(parents=True)
+    (repo / "pcm" / "resources" / "icon.png").write_bytes(b"icon")
+    out = build(repo)
+    assert (out / "logo.png").read_bytes() == b"logo"
+    assert (out / "favicon.png").read_bytes() == b"icon"
+    assert 'src="logo.png"' in (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="../favicon.png"' in (out / "tests" / "index.html").read_text(encoding="utf-8")
