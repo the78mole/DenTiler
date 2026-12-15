@@ -32,7 +32,7 @@ STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Umfang der Platzierung
 STATEMENT: >>>
-Das Plugin muss wahlweise die im PCB-Editor ausgewählten Bauteile, alle noch nicht platzierten Bauteile oder alle nicht gesperrten Bauteile der Platine platzieren.
+Das Plugin muss wahlweise die im PCB-Editor ausgewählten Bauteile, alle noch nicht platzierten Bauteile, alle nicht gesperrten Bauteile der Platine oder alle nicht gesperrten Bauteile jeweils auf ihrer Platine nach [LINK: PLA-007] platzieren.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -119,6 +119,24 @@ RELATIONS:
   VALUE: UR-003
 - TYPE: Parent
   VALUE: UR-010
+
+[REQUIREMENT]
+MID: 8f71bdddd9324013ae7a68ec38e53ae1
+UID: PLA-007
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Bauteile bleiben auf ihrer Platine
+STATEMENT: >>>
+Enthält die Platinenkontur mehrere getrennte Platinen, muss das Plugin jedes nicht gesperrte Bauteil, dessen Ursprung innerhalb einer dieser Platinen liegt, auch innerhalb dieser Platine platzieren. Es darf das Bauteil dort verschieben und drehen und es nach [LINK: PLA-021] und [LINK: PLA-027] auf die andere Seite setzen. Bauteile außerhalb aller Platinen darf das Plugin auf jeder Platine platzieren.
+<<<
+RATIONALE: >>>
+In Mehrplatinenprojekten zieht der Nutzer Bauteile grob auf eine Platine und legt so mit wenig Aufwand fest, welche Bauteile zusammengehören. Die genaue Lage überlässt er dem Plugin.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+- TYPE: Parent
+  VALUE: UR-003
 
 [[/SECTION]]
 
