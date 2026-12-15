@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a new feature or a change in behaviour.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please check the
+        [requirements](https://the78mole.github.io/DenTiler/requirements/) first.
+        Your wish may already be planned there. English is preferred, German
+        is welcome too.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to achieve?
+      description: Describe the task while designing the board, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How could it look?
+  - type: input
+    id: requirements
+    attributes:
+      label: Affected requirements
+      description: UIDs from the requirements, if you found matching ones.
+      placeholder: "UR-002, PLA-011"

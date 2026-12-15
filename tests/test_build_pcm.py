@@ -1,4 +1,4 @@
-"""Tests für tools/build_pcm.py und die Auswahl des Platzierungs-Kerns."""
+"""Tests for tools/build_pcm.py and the choice of the placement core."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def core_dir(tmp_path: Path) -> Path:
     for tag in build_pcm.CORE_PLATFORMS:
         name = "dentiler-core.exe" if tag.startswith("windows") else "dentiler-core"
         (directory / tag).mkdir(parents=True)
-        (directory / tag / name).write_bytes(f"kern {tag}".encode())
+        (directory / tag / name).write_bytes(f"core {tag}".encode())
     return directory
 
 
@@ -34,7 +34,7 @@ def build(tmp_path: Path, core_dir: Path, version: str) -> Path:
     return out
 
 
-def test_paket_hat_die_struktur_des_plugin_managers(tmp_path, core_dir):
+def test_package_has_the_plugin_manager_structure(tmp_path, core_dir):
     """@relation(BER-001, BER-002, BER-003, scope=function)"""
     out = build(tmp_path, core_dir, "1.2.3")
     with zipfile.ZipFile(out / "DenTiler-1.2.3-pcm.zip") as archive:
@@ -47,22 +47,22 @@ def test_paket_hat_die_struktur_des_plugin_managers(tmp_path, core_dir):
     assert "plugins/requirements.txt" in names
     for tag in build_pcm.CORE_PLATFORMS:
         assert any(name.startswith(f"plugins/bin/{tag}/") for name in names)
-    # Nur plugins/, resources/ und metadata.json sind im Archiv erlaubt.
+    # Only plugins/, resources/ and metadata.json are allowed in the archive.
     assert {name.split("/")[0] for name in names} == {"plugins", "resources", "metadata.json"}
     assert not any("__pycache__" in name for name in names)
 
     assert '__version__ = "1.2.3"' in version_py
-    assert mode & 0o111, "Der Kern muss im Archiv ausführbar sein"
+    assert mode & 0o111, "The core must be executable in the archive"
 
     (entry,) = metadata["versions"]
     assert entry["version"] == "1.2.3"
     assert entry["runtime"] == "ipc"
     assert entry["platforms"] == ["linux", "windows", "macos"]
-    # download_* gehören nicht in die metadata.json im Archiv.
+    # download_* do not belong in the metadata.json in the archive.
     assert not any(key.startswith("download_") for key in entry)
 
 
-def test_versionsbeschreibung_passt_zum_archiv(tmp_path, core_dir):
+def test_version_description_matches_the_archive(tmp_path, core_dir):
     """@relation(BER-004, scope=function)"""
     out = build(tmp_path, core_dir, "1.2.3")
     archive = (out / "DenTiler-1.2.3-pcm.zip").read_bytes()
@@ -74,7 +74,7 @@ def test_versionsbeschreibung_passt_zum_archiv(tmp_path, core_dir):
     assert fragment["install_size"] > 0
 
 
-def test_paket_ist_reproduzierbar(tmp_path, core_dir):
+def test_package_is_reproducible(tmp_path, core_dir):
     """@relation(BER-005, scope=function)"""
     first = build(tmp_path, core_dir, "1.2.3")
     digest = hashlib.sha256((first / "DenTiler-1.2.3-pcm.zip").read_bytes()).hexdigest()
@@ -82,7 +82,7 @@ def test_paket_ist_reproduzierbar(tmp_path, core_dir):
     assert hashlib.sha256((second / "DenTiler-1.2.3-pcm.zip").read_bytes()).hexdigest() == digest
 
 
-def test_fehlende_plattform_bricht_ab(tmp_path, core_dir):
+def test_missing_platform_aborts(tmp_path, core_dir):
     """@relation(BER-002, scope=function)"""
     (core_dir / "macos-universal" / "dentiler-core").unlink()
     with pytest.raises(SystemExit, match="macos-universal"):
@@ -90,13 +90,13 @@ def test_fehlende_plattform_bricht_ab(tmp_path, core_dir):
 
 
 @pytest.mark.parametrize("version", ["1.2.3-rc1", "v1.2.3", "1.2.3.4", ""])
-def test_version_muss_zum_pcm_schema_passen(tmp_path, core_dir, version):
+def test_version_must_match_the_pcm_schema(tmp_path, core_dir, version):
     """@relation(BER-003, scope=function)"""
     with pytest.raises(SystemExit):
         build(tmp_path, core_dir, version)
 
 
-def test_repository_listet_alle_versionen_neueste_zuerst(tmp_path, core_dir):
+def test_repository_lists_all_versions_newest_first(tmp_path, core_dir):
     """@relation(BER-010, scope=function)"""
     fragments = tmp_path / "fragments"
     for version in ["0.9.0", "0.10.0", "0.2.5"]:
@@ -126,7 +126,7 @@ def test_repository_listet_alle_versionen_neueste_zuerst(tmp_path, core_dir):
 
 
 def release_dir(tmp_path: Path, core_dir: Path, version: str, tag: str | None = None) -> Path:
-    """Ein Verzeichnis, wie es der Workflow je Release herunterlädt."""
+    """A directory as the workflow downloads it per release."""
     out = build(tmp_path, core_dir, version)
     directory = tmp_path / "releases" / (tag or f"v{version}")
     directory.mkdir(parents=True)
@@ -155,7 +155,7 @@ def change_fragment(directory: Path, **changes) -> None:
     path.write_text(json.dumps(fragment))
 
 
-def test_repository_nimmt_geprueftes_release_an(tmp_path, core_dir):
+def test_repository_accepts_verified_release(tmp_path, core_dir):
     """@relation(BER-011, scope=function)"""
     release_dir(tmp_path, core_dir, "1.2.3")
     build_repository(tmp_path)
@@ -166,35 +166,35 @@ def test_repository_nimmt_geprueftes_release_an(tmp_path, core_dir):
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
-        ({"download_url": "https://example.org/boese.zip"}, "download_url"),
-        ({"download_sha256": "0" * 64}, "Hash"),
-        ({"download_size": 1}, "Hash"),
-        ({"extra": "feld"}, "unbekannte Felder"),
+        ({"download_url": "https://example.org/evil.zip"}, "download_url"),
+        ({"download_sha256": "0" * 64}, "hash"),
+        ({"download_size": 1}, "hash"),
+        ({"extra": "field"}, "unknown fields"),
     ],
 )
-def test_repository_lehnt_veraenderte_versionsbeschreibung_ab(tmp_path, core_dir, changes, message):
+def test_repository_rejects_changed_version_description(tmp_path, core_dir, changes, message):
     """@relation(BER-011, scope=function)"""
     change_fragment(release_dir(tmp_path, core_dir, "1.2.3"), **changes)
     with pytest.raises(SystemExit, match=message):
         build_repository(tmp_path)
 
 
-def test_repository_lehnt_version_unter_fremdem_tag_ab(tmp_path, core_dir):
+def test_repository_rejects_version_under_foreign_tag(tmp_path, core_dir):
     """@relation(BER-011, scope=function)"""
     release_dir(tmp_path, core_dir, "1.2.3", tag="v9.9.9")
-    with pytest.raises(SystemExit, match="passt nicht zum Tag"):
+    with pytest.raises(SystemExit, match="does not match the tag"):
         build_repository(tmp_path)
 
 
-def test_repository_verlangt_das_paket_neben_der_beschreibung(tmp_path, core_dir):
+def test_repository_requires_the_package_next_to_the_description(tmp_path, core_dir):
     """@relation(BER-011, scope=function)"""
     directory = release_dir(tmp_path, core_dir, "1.2.3")
     (directory / "DenTiler-1.2.3-pcm.zip").unlink()
-    with pytest.raises(SystemExit, match="fehlt"):
+    with pytest.raises(SystemExit, match="is missing"):
         build_repository(tmp_path)
 
 
-def test_plugin_json_und_metadata_nennen_dasselbe_plugin():
+def test_plugin_json_and_metadata_name_the_same_plugin():
     """@relation(BER-001, scope=function)"""
     plugin = json.loads((ROOT / "plugin" / "plugin.json").read_text())
     metadata = json.loads((ROOT / "pcm" / "metadata.json").read_text())
@@ -216,14 +216,14 @@ def test_plugin_json_und_metadata_nennen_dasselbe_plugin():
         ("darwin", "x86_64", "macos-universal"),
     ],
 )
-def test_plattform_wird_auf_ein_paketverzeichnis_abgebildet(system, machine, expected):
+def test_platform_maps_to_a_package_directory(system, machine, expected):
     """@relation(ARCH-008, scope=function)"""
     tag = core.platform_tag(system, machine)
     assert tag == expected
     assert tag in build_pcm.CORE_PLATFORMS
 
 
-def test_kern_wird_gefunden_und_ausfuehrbar_gemacht(tmp_path, monkeypatch):
+def test_core_is_found_and_made_executable(tmp_path, monkeypatch):
     """@relation(ARCH-008, scope=function)"""
     monkeypatch.delenv(core.ENV_OVERRIDE, raising=False)
     path = tmp_path / core.platform_tag() / core.executable_name()
@@ -236,7 +236,7 @@ def test_kern_wird_gefunden_und_ausfuehrbar_gemacht(tmp_path, monkeypatch):
         assert path.stat().st_mode & 0o111
 
 
-def test_fehlender_kern_nennt_die_plattform(tmp_path, monkeypatch):
+def test_missing_core_names_the_platform(tmp_path, monkeypatch):
     """@relation(ARCH-008, scope=function)"""
     monkeypatch.delenv(core.ENV_OVERRIDE, raising=False)
     with pytest.raises(core.CoreNotFoundError, match=core.platform_tag()):

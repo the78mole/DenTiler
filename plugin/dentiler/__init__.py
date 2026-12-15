@@ -1,4 +1,4 @@
-"""DenTiler: Bauteile direkt in KiCad platzieren.
+"""DenTiler: place footprints directly in KiCad.
 
 @relation(ARCH-002, BER-003, scope=file)
 """

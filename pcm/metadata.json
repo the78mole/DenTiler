@@ -2,7 +2,7 @@
   "$schema": "https://go.kicad.org/pcm/schemas/v1",
   "name": "DenTiler",
   "description": "Automatic component placement inside KiCad, the placement companion of DiggerRouter.",
-  "description_full": "DenTiler places footprints directly in the KiCad PCB editor: the selected footprints, all footprints not yet placed or the whole board, while locked footprints stay where they are.\n\nThe plugin uses the KiCad IPC API (kicad-python) and a placement core written in Rust. The package contains the placement core for Linux (x86_64, aarch64), Windows (x86_64) and macOS (Intel and Apple Silicon).\n\nThe project is at a very early stage: this version only checks the installation, placement follows. The user interface is in German.",
+  "description_full": "DenTiler places footprints directly in the KiCad PCB editor: the selected footprints, all footprints not yet placed or the whole board, while locked footprints stay where they are.\n\nThe plugin uses the KiCad IPC API (kicad-python) and a placement core written in Rust. The package contains the placement core for Linux (x86_64, aarch64), Windows (x86_64) and macOS (Intel and Apple Silicon).\n\nThe project is at a very early stage: this version only checks the installation, placement follows. The user interface is in English and German and follows the language set in KiCad.",
   "identifier": "com.github.the78mole.dentiler",
   "type": "plugin",
   "author": {
@@ -14,7 +14,7 @@
   "license": "MIT",
   "resources": {
     "homepage": "https://github.com/the78mole/DenTiler",
-    "requirements": "https://the78mole.github.io/DenTiler/anforderungen/"
+    "requirements": "https://the78mole.github.io/DenTiler/requirements/"
   },
   "versions": []
 }

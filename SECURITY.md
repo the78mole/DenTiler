@@ -1,33 +1,33 @@
-# Sicherheit
+# Security
 
-## Unterstützte Versionen
+> 🇩🇪 Deutsche Fassung: [SECURITY_de.md](SECURITY_de.md)
 
-Sicherheitskorrekturen gibt es für die jeweils neueste Version. Der
-Plugin-Manager von KiCad bietet sie von selbst an.
+## Supported versions
 
-## Eine Sicherheitslücke melden
+Security fixes are provided for the latest version. The KiCad Plugin Manager
+offers it automatically.
 
-Bitte melde Sicherheitslücken nicht als öffentliches Issue. Nutze die private
-Meldung von GitHub: im Repository unter **Security** den Knopf
+## Reporting a vulnerability
+
+Please do not report security vulnerabilities as a public issue. Use GitHub's
+private reporting: in the repository under **Security**, the button
 [**Report a vulnerability**](https://github.com/the78mole/DenTiler/security/advisories/new).
 
-Hilfreich sind die Version von DenTiler und KiCad, das Betriebssystem und
-eine Beschreibung, wie sich das Problem auslösen lässt, am besten mit einer
-Beispielplatine.
+Helpful are the versions of DenTiler and KiCad, the operating system and a
+description of how to trigger the problem, ideally with an example board.
 
-DenTiler ist ein Freizeitprojekt. Eine Antwort kommt so schnell wie
-möglich, eine feste Frist gibt es nicht.
+DenTiler is a spare-time project. An answer comes as soon as possible; there
+is no fixed deadline.
 
-## Was dazugehört
+## Scope
 
-DenTiler läuft lokal neben KiCad und öffnet keine Netzwerkverbindungen.
-Relevant sind vor allem:
+DenTiler runs locally next to KiCad and opens no network connections.
+Relevant are mainly:
 
-- eine präparierte Platine oder Anfrage, die den Platzierungs-Kern `dentiler-core`
-  oder das Plugin zu mehr bringt als zu einem Absturz, etwa zum Ausführen von
-  fremdem Code oder zum Schreiben außerhalb der Platine,
-- Probleme im Paket für den Plugin-Manager oder in dessen Veröffentlichung
-  (PCM-Repository, Releases, Workflow).
+- a crafted board or request that makes the placement core `dentiler-core` or
+  the plugin do more than crash, such as executing foreign code or writing
+  outside the board,
+- problems in the package for the Plugin Manager or in its publication
+  (PCM repository, releases, workflow).
 
-Fehler in KiCad selbst oder in `kicad-python` gehören zu den jeweiligen
-Projekten.
+Bugs in KiCad itself or in `kicad-python` belong to the respective projects.

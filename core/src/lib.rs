@@ -1,18 +1,18 @@
-//! Platzierungs-Kern von DenTiler.
+//! Placement core of DenTiler.
 //!
-//! Das Python-Plugin liest die Platine über die IPC-API von KiCad, übergibt
-//! sie als JSON an diesen Kern und bekommt das Ergebnis als JSON zurück
-//! (siehe [`protocol`]). Der Kern kennt KiCad nicht.
+//! The Python plugin reads the board via the KiCad IPC API, passes it to this
+//! core as JSON and gets the result back as JSON (see [`protocol`]). The core
+//! does not know KiCad.
 //!
-//! Aufbau:
-//! - [`protocol`]: Anfragen und Antworten zwischen Plugin und Kern.
+//! Structure:
+//! - [`protocol`]: requests and responses between plugin and core.
 //!
-//! Die Platzierung selbst folgt in eigenen Modulen (siehe die Anforderungen
-//! mit dem Präfix `PLA-`).
+//! The placement itself follows in modules of its own (see the requirements
+//! with the prefix `PLA-`).
 //!
 //! @relation(ARCH-003, ARCH-007, scope=file)
 
 pub mod protocol;
 
-/// Version des Kerns, beim Bauen festgelegt (siehe `build.rs`).
+/// Version of the core, fixed at build time (see `build.rs`).
 pub const VERSION: &str = env!("DENTILER_CORE_VERSION");

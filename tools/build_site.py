@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Baut die Übersichtsseite für GitHub Pages.
+"""Builds the overview page for GitHub Pages.
 
 @relation(BER-020, scope=file)
 
-Die Seite zeigt Kennzahlen auf Kacheln. Jede Kachel führt auf eine Seite mit
-den Einzelheiten:
+The page shows key figures on tiles. Every tile leads to a page with the
+details:
 
 =====================  ===========================================
-Kachel                 Ziel
+Tile                   Target
 =====================  ===========================================
-Stand der Umsetzung    ``anforderungen/choice_statistics.html``
-Verknüpfung mit Code   ``anforderungen/traceability_matrix.html``
-Tests                  ``tests/`` (Bericht aus den JUnit-Dateien)
+Implementation status  ``requirements/choice_statistics.html``
+Link to the code       ``requirements/traceability_matrix.html``
+Tests                  ``tests/`` (report from the JUnit files)
 Coverage Rust          ``coverage/rust/`` (cargo-llvm-cov)
 Coverage Python        ``coverage/python/`` (coverage.py)
 =====================  ===========================================
 
-Der Export von StrictDoc liegt unter ``anforderungen/``.
+The StrictDoc export lives under ``requirements/``.
 
-Fehlt eine Eingabe (zum Beispiel die Coverage, weil die Tests abgebrochen
-sind), zeigt die Kachel das an, statt den Bau abzubrechen.
+If an input is missing (for example the coverage because the tests aborted),
+the tile shows this instead of aborting the build.
 
-Die Kennzahlen stehen zusätzlich in ``metrics.json``.
+The key figures are also written to ``metrics.json``.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
-#: Logo auf der Startseite und Symbol im Tab des Browsers, relativ zur Wurzel.
+#: Logo on the start page and icon in the browser tab, relative to the root.
 LOGO = Path("docs") / "logo.png"
 ICON = Path("pcm") / "resources" / "icon.png"
 
@@ -47,12 +47,16 @@ REPO_URL = "https://github.com/the78mole/DenTiler"
 PCM_URL = "https://the78mole.github.io/KiCAD-Mole-Library/repository.json"
 OWN_PCM_URL = "https://the78mole.github.io/DenTiler/pcm/repository.json"
 
-#: Reihenfolge der Status vom Ziel her. Sie bestimmt Balken und Legende.
-STATUS_ORDER = ("Verifiziert", "Umgesetzt", "Abgestimmt", "Vorschlag")
-#: Status, bei denen die Anforderung im Code erfüllt ist.
-DONE = ("Verifiziert", "Umgesetzt")
+#: Order of the statuses, starting from the goal. It determines bar and legend.
+STATUS_ORDER = ("Verified", "Implemented", "Agreed", "Proposed")
+#: Statuses for which the requirement is fulfilled in the code.
+DONE = ("Verified", "Implemented")
+#: Stage of the first scope (field ``STAGE``).
+BASE_STAGE = "Base"
+#: Directory of the StrictDoc export on the site.
+REQUIREMENTS_DIR = "requirements"
 
-#: Dateien, in denen Verweise auf Anforderungen stehen dürfen. Entspricht
+#: Files that may contain references to requirements. Matches
 #: ``include_source_paths`` in ``strictdoc_config.py``.
 SOURCE_GLOBS = (
     "core/src/**/*.rs",
@@ -62,14 +66,14 @@ SOURCE_GLOBS = (
     "tools/**/*.py",
 )
 
-# Der Name des Markers ist zusammengesetzt, damit StrictDoc diese Datei nicht
-# selbst für einen Verweis hält.
+# The marker name is assembled so that StrictDoc does not take this file
+# itself for a reference.
 _MARKER = re.compile("@" + r"relation\(([^)]*)\)")
 _UID = re.compile(r"^[A-Z]+-\d+$")
 
 
 # ---------------------------------------------------------------------------
-# Anforderungen
+# Requirements
 
 
 @dataclass(frozen=True)
@@ -80,7 +84,7 @@ class Requirement:
 
 
 def read_requirements(sdoc_dir: Path) -> list[Requirement]:
-    """Liest UID, STATUS und AUSBAUSTUFE aller Anforderungen.
+    """Reads UID, STATUS and STAGE of all requirements.
 
     @relation(BER-021, scope=function)
     """
@@ -89,16 +93,16 @@ def read_requirements(sdoc_dir: Path) -> list[Requirement]:
         blocks = re.split(r"^\[REQUIREMENT\]$", path.read_text(encoding="utf-8"), flags=re.M)
         for block in blocks[1:]:
             fields = {}
-            for name in ("UID", "STATUS", "AUSBAUSTUFE"):
+            for name in ("UID", "STATUS", "STAGE"):
                 match = re.search(rf"^{name}: (.+)$", block, flags=re.M)
                 fields[name] = match.group(1).strip() if match else ""
             if fields["UID"]:
-                result.append(Requirement(fields["UID"], fields["STATUS"], fields["AUSBAUSTUFE"]))
+                result.append(Requirement(fields["UID"], fields["STATUS"], fields["STAGE"]))
     return result
 
 
 def read_linked_uids(root: Path) -> set[str]:
-    """UIDs, auf die Code oder Tests mit einem Marker verweisen.
+    """UIDs that code or tests reference with a marker.
 
     @relation(BER-021, scope=function)
     """
@@ -116,7 +120,7 @@ def read_linked_uids(root: Path) -> set[str]:
 
 
 def requirement_metrics(requirements: list[Requirement], linked: set[str]) -> dict:
-    """Zählt die Anforderungen nach Status und Verweis im Code (BER-021).
+    """Counts the requirements by status and reference in the code (BER-021).
 
     @relation(BER-021, scope=function)
     """
@@ -133,7 +137,7 @@ def requirement_metrics(requirements: list[Requirement], linked: set[str]) -> di
     done = [r for r in requirements if r.status in DONE]
     return {
         "all": count(requirements),
-        "basis": count([r for r in requirements if r.stage == "Basis"]),
+        "base": count([r for r in requirements if r.stage == BASE_STAGE]),
         "links": {
             "done": len(done),
             "done_linked": sum(1 for r in done if r.uid in linked),
@@ -178,7 +182,7 @@ class TestSuite:
 
 
 def read_junit(title: str, path: Path) -> TestSuite:
-    """Liest eine JUnit-Datei von pytest oder cargo-nextest.
+    """Reads a JUnit file from pytest or cargo-nextest.
 
     @relation(BER-022, BER-023, scope=function)
     """
@@ -187,8 +191,8 @@ def read_junit(title: str, path: Path) -> TestSuite:
     try:
         root = ElementTree.parse(path).getroot()
     except (ElementTree.ParseError, ValueError):
-        # Abgeschnittene Datei, weil der Testlauf abgebrochen ist. Die Seite
-        # zeigt den Lauf dann als fehlend, statt gar nicht zu erscheinen.
+        # Truncated file because the test run aborted. The page then shows
+        # the run as missing instead of not appearing at all.
         return TestSuite(title, missing=True)
     suite = TestSuite(title)
     for case in root.iter("testcase"):
@@ -231,7 +235,7 @@ def test_metrics(suites: list[TestSuite]) -> dict:
 
 
 def read_rust_coverage(path: Path | None) -> dict | None:
-    """Zeilen aus ``cargo llvm-cov report --json --summary-only``."""
+    """Lines from ``cargo llvm-cov report --json --summary-only``."""
     if not path or not path.is_file():
         return None
     lines = json.loads(path.read_text(encoding="utf-8"))["data"][0]["totals"]["lines"]
@@ -239,7 +243,7 @@ def read_rust_coverage(path: Path | None) -> dict | None:
 
 
 def read_python_coverage(path: Path | None) -> dict | None:
-    """Zeilen aus ``coverage json``."""
+    """Lines from ``coverage json``."""
     if not path or not path.is_file():
         return None
     totals = json.loads(path.read_text(encoding="utf-8"))["totals"]
@@ -363,9 +367,9 @@ def esc(value: object) -> str:
 
 
 def num(value: float, digits: int = 0) -> str:
-    """Zahl in deutscher Schreibweise."""
+    """Number with a narrow no-break space as thousands separator."""
     text = f"{value:,.{digits}f}"
-    return text.replace(",", " ").replace(".", ",")
+    return text.replace(",", " ")
 
 
 def percent(part: int, total: int) -> float:
@@ -374,7 +378,7 @@ def percent(part: int, total: int) -> float:
 
 def page(title: str, body: str, base: str = "") -> str:
     return (
-        '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n'
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f'<link rel="icon" type="image/png" href="{base}favicon.png">\n'
         f"<title>{esc(title)}</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>\n"
@@ -390,31 +394,33 @@ def tile(href: str | None, label: str, body: str, more: str) -> str:
 
 
 def status_tile(req: dict) -> str:
-    basis, everything = req["basis"], req["all"]
+    base, everything = req["base"], req["all"]
     segments, legend = [], []
     for index, status in enumerate(STATUS_ORDER, start=1):
-        amount = basis["by_status"].get(status, 0)
+        amount = base["by_status"].get(status, 0)
         if not amount:
             continue
         segments.append(f'<span class="s{index}" style="flex:{amount}"></span>')
         legend.append(f'<li><i class="s{index}"></i>{esc(status)} <b>{amount}</b></li>')
     summary = ", ".join(
-        f"{basis['by_status'].get(s, 0)} {s}" for s in STATUS_ORDER if basis["by_status"].get(s, 0)
+        f"{base['by_status'].get(s, 0)} {s}" for s in STATUS_ORDER if base["by_status"].get(s, 0)
     )
     body = (
-        f'<div class="value">{num(percent(basis["done"], basis["total"]))} % '
-        f'<small>{basis["done"]} von {basis["total"]}</small></div>'
-        '<div class="note">Anforderungen der Ausbaustufe Basis sind umgesetzt oder verifiziert</div>'
+        f'<div class="value">{num(percent(base["done"], base["total"]))} % '
+        f'<small>{base["done"]} of {base["total"]}</small></div>'
+        '<div class="note">requirements of the stage Base are implemented or verified</div>'
         f'<div class="bar" role="img" aria-label="{esc(summary)}">{"".join(segments)}</div>'
         f'<ul class="legend">{"".join(legend)}</ul>'
-        f'<div class="note">Alle Ausbaustufen: {everything["done"]} von {everything["total"]}</div>'
+        f'<div class="note">All stages: {everything["done"]} of {everything["total"]}</div>'
     )
-    return tile("anforderungen/choice_statistics.html", "Stand der Umsetzung", body, "Statistik der Anforderungen")
+    return tile(
+        f"{REQUIREMENTS_DIR}/choice_statistics.html", "Implementation status", body, "Requirement statistics"
+    )
 
 
 def meter(value: float) -> str:
     return (
-        f'<div class="meter" role="img" aria-label="{num(value, 1)} Prozent">'
+        f'<div class="meter" role="img" aria-label="{num(value, 1)} percent">'
         f'<span style="width:{value:.2f}%"></span></div>'
     )
 
@@ -424,56 +430,56 @@ def links_tile(req: dict) -> str:
     value = percent(links["done_linked"], links["done"])
     body = (
         f'<div class="value">{num(value)} % '
-        f'<small>{links["done_linked"]} von {links["done"]}</small></div>'
-        '<div class="note">umgesetzte Anforderungen, auf die Code oder Tests verweisen</div>'
+        f'<small>{links["done_linked"]} of {links["done"]}</small></div>'
+        '<div class="note">implemented requirements referenced by code or tests</div>'
         f"{meter(value)}"
-        f'<div class="note">Über alle Anforderungen: {links["total_linked"]} von {links["total"]}</div>'
+        f'<div class="note">Across all requirements: {links["total_linked"]} of {links["total"]}</div>'
     )
-    return tile("anforderungen/traceability_matrix.html", "Verknüpfung mit dem Code", body, "Matrix der Verknüpfungen")
+    return tile(f"{REQUIREMENTS_DIR}/traceability_matrix.html", "Link to the code", body, "Traceability matrix")
 
 
 def tests_tile(tests: dict) -> str:
-    """Kachel mit dem Ergebnis der Tests (BER-022).
+    """Tile with the test results (BER-022).
 
     @relation(BER-022, BER-023, scope=function)
     """
     if not tests["total"]:
-        body = '<div class="value">–</div><div class="note">Kein Testbericht in diesem Lauf.</div>'
+        body = '<div class="value">–</div><div class="note">No test report in this run.</div>'
         return tile(None, "Tests", body, "")
     if tests["failed"]:
-        state = f'<span class="state critical">✗ {tests["failed"]} fehlgeschlagen</span>'
+        state = f'<span class="state critical">✗ {tests["failed"]} failed</span>'
     elif tests["missing"]:
-        state = '<span class="state critical">✗ Bericht unvollständig</span>'
+        state = '<span class="state critical">✗ report incomplete</span>'
     else:
-        state = '<span class="state good">✓ alle bestanden</span>'
+        state = '<span class="state good">✓ all passed</span>'
     rows = "".join(
         f"<li>{esc(suite['title'])} "
-        + ("<b>fehlt</b>" if suite["missing"] else f"<b>{suite['passed']}</b> von {suite['total']}")
+        + ("<b>missing</b>" if suite["missing"] else f"<b>{suite['passed']}</b> of {suite['total']}")
         + "</li>"
         for suite in tests["suites"]
     )
     body = (
-        f'<div class="value">{num(tests["passed"])} <small>von {num(tests["total"])} bestanden</small></div>'
-        f'<div class="note">{state} · {tests["skipped"]} übersprungen</div>'
+        f'<div class="value">{num(tests["passed"])} <small>of {num(tests["total"])} passed</small></div>'
+        f'<div class="note">{state} · {tests["skipped"]} skipped</div>'
         f'<ul class="legend">{rows}</ul>'
     )
-    return tile("tests/", "Tests", body, "Testbericht")
+    return tile("tests/", "Tests", body, "Test report")
 
 
 def coverage_tile(label: str, coverage: dict | None, href: str, what: str) -> str:
-    """Kachel mit der Coverage, auch wenn keine vorliegt (BER-023).
+    """Tile with the coverage, even if there is none (BER-023).
 
     @relation(BER-023, scope=function)
     """
     if coverage is None:
-        body = '<div class="value">–</div><div class="note">Keine Coverage in diesem Lauf.</div>'
+        body = '<div class="value">–</div><div class="note">No coverage in this run.</div>'
         return tile(None, label, body, "")
     body = (
         f'<div class="value">{num(coverage["percent"], 1)} %</div>'
-        f'<div class="note">{num(coverage["covered"])} von {num(coverage["total"])} Zeilen, {esc(what)}</div>'
+        f'<div class="note">{num(coverage["covered"])} of {num(coverage["total"])} lines, {esc(what)}</div>'
         f"{meter(coverage['percent'])}"
     )
-    return tile(href, label, body, "Coverage-Bericht")
+    return tile(href, label, body, "Coverage report")
 
 
 def stamp(version: str, commit: str, built: str) -> str:
@@ -482,7 +488,7 @@ def stamp(version: str, commit: str, built: str) -> str:
         parts.append(f"Version {esc(version)}")
     if commit:
         parts.append(f'Commit <a href="{REPO_URL}/commit/{esc(commit)}"><code>{esc(commit[:7])}</code></a>')
-    parts.append(f"erzeugt am {esc(built)}")
+    parts.append(f"built {esc(built)}")
     return " · ".join(parts)
 
 
@@ -492,54 +498,54 @@ def landing_page(metrics: dict, has: dict) -> str:
         links_tile(metrics["requirements"]),
         tests_tile(metrics["tests"]),
         coverage_tile(
-            "Test-Coverage Rust",
+            "Test coverage Rust",
             metrics["coverage"]["rust"] if has["rust_html"] else None,
             "coverage/rust/",
-            "Platzierungs-Kern",
+            "placement core",
         ),
         coverage_tile(
-            "Test-Coverage Python",
+            "Test coverage Python",
             metrics["coverage"]["python"] if has["python_html"] else None,
             "coverage/python/",
-            "Plugin und Werkzeuge",
+            "plugin and tools",
         ),
     ]
     body = f"""<header>
-<img class="logo" src="logo.png" alt="Logo von DenTiler" width="160" height="160">
+<img class="logo" src="logo.png" alt="DenTiler logo" width="160" height="160">
 <h1>DenTiler</h1>
-<p>Plugin für KiCad, das Bauteile direkt im PCB-Editor platziert. Diese Seite zeigt
-den Stand von <code>main</code>. Jede Kachel führt zu den Einzelheiten.</p>
+<p>KiCad plugin that places footprints directly in the PCB editor. This page shows
+the state of <code>main</code>. Every tile leads to the details.</p>
 </header>
 <ul class="tiles">
 {chr(10).join(tiles)}
 </ul>
-<h2>Weitere Seiten</h2>
+<h2>More pages</h2>
 <ul class="links">
-<li><a href="anforderungen/">Anforderungen</a> (Export von StrictDoc, mit
-<a href="anforderungen/source_coverage.html">Quelltext-Abdeckung</a> und
-<a href="anforderungen/tree_map.html">Tree Map</a>)</li>
-<li>Plugin-Manager von KiCad: <code>{PCM_URL}</code> (gemeinsam mit den anderen Plugins von the78mole)
- oder nur DenTiler: <code>{OWN_PCM_URL}</code></li>
-<li><a href="{REPO_URL}">Quelltext auf GitHub</a>, <a href="{REPO_URL}/releases">Releases</a></li>
-<li><a href="metrics.json">Kennzahlen als JSON</a></li>
+<li><a href="{REQUIREMENTS_DIR}/">Requirements</a> (StrictDoc export, with
+<a href="{REQUIREMENTS_DIR}/source_coverage.html">source coverage</a> and
+<a href="{REQUIREMENTS_DIR}/tree_map.html">tree map</a>)</li>
+<li>KiCad Plugin Manager: <code>{PCM_URL}</code> (together with the other plugins by the78mole)
+ or DenTiler only: <code>{OWN_PCM_URL}</code></li>
+<li><a href="{REPO_URL}">Source code on GitHub</a>, <a href="{REPO_URL}/releases">Releases</a></li>
+<li><a href="metrics.json">Key figures as JSON</a></li>
 </ul>
 <footer>{stamp(metrics["version"], metrics["commit"], metrics["built"])}</footer>"""
     return page("DenTiler", body)
 
 
-OUTCOME = {"passed": "✓ bestanden", "failed": "✗ fehlgeschlagen", "skipped": "– übersprungen"}
+OUTCOME = {"passed": "✓ passed", "failed": "✗ failed", "skipped": "– skipped"}
 OUTCOME_CLASS = {"passed": "good", "failed": "critical", "skipped": ""}
 
 
 def tests_page(suites: list[TestSuite], metrics: dict) -> str:
-    """Seite mit dem Testbericht (BER-022).
+    """Page with the test report (BER-022).
 
     @relation(BER-022, scope=function)
     """
     rows = "".join(
         f"<tr><td><a href=\"#suite-{index}\">{esc(s['title'])}</a></td>"
         + (
-            '<td colspan="5">Kein Bericht in diesem Lauf.</td>'
+            '<td colspan="5">No report in this run.</td>'
             if s["missing"]
             else f"<td class=\"num\">{s['total']}</td><td class=\"num\">{s['passed']}</td>"
             f"<td class=\"num\">{s['failed']}</td><td class=\"num\">{s['skipped']}</td>"
@@ -549,16 +555,16 @@ def tests_page(suites: list[TestSuite], metrics: dict) -> str:
         for index, s in enumerate(metrics["tests"]["suites"])
     )
     parts = [
-        '<header><h1>Testbericht</h1><p><a href="../">Zur Übersicht</a></p></header>',
-        '<table><thead><tr><th>Testlauf</th><th class="num">Tests</th><th class="num">bestanden</th>'
-        '<th class="num">fehlgeschlagen</th><th class="num">übersprungen</th><th class="num">Dauer</th>'
+        '<header><h1>Test report</h1><p><a href="../">Back to the overview</a></p></header>',
+        '<table><thead><tr><th>Test run</th><th class="num">Tests</th><th class="num">passed</th>'
+        '<th class="num">failed</th><th class="num">skipped</th><th class="num">Duration</th>'
         f"</tr></thead><tbody>{rows}</tbody></table>",
     ]
     order = {"failed": 0, "skipped": 1, "passed": 2}
     for index, suite in enumerate(suites):
         parts.append(f'<h2 id="suite-{index}">{esc(suite.title)}</h2>')
         if suite.missing:
-            parts.append("<p>Kein Bericht in diesem Lauf.</p>")
+            parts.append("<p>No report in this run.</p>")
             continue
         body = []
         cases = sorted(suite.cases, key=lambda c: (order[c.outcome], c.group, c.name))
@@ -570,15 +576,15 @@ def tests_page(suites: list[TestSuite], metrics: dict) -> str:
                 f'<td class="num">{num(case.seconds, 3)} s</td></tr>'
             )
         parts.append(
-            '<table><thead><tr><th>Gruppe</th><th>Test</th><th>Ergebnis</th><th class="num">Dauer</th></tr>'
+            '<table><thead><tr><th>Group</th><th>Test</th><th>Result</th><th class="num">Duration</th></tr>'
             f"</thead><tbody>{''.join(body)}</tbody></table>"
         )
     parts.append(f"<footer>{stamp(metrics['version'], metrics['commit'], metrics['built'])}</footer>")
-    return page("DenTiler: Testbericht", "\n".join(parts), base="../")
+    return page("DenTiler: Test report", "\n".join(parts), base="../")
 
 
 # ---------------------------------------------------------------------------
-# Zusammenbau
+# Assembly
 
 
 def copy_tree(source: Path | None, target: Path) -> bool:
@@ -589,22 +595,22 @@ def copy_tree(source: Path | None, target: Path) -> bool:
 
 
 def build(args: argparse.Namespace) -> dict:
-    """Baut die Seite neben dem Ziel und ersetzt es erst am Ende (BER-023).
+    """Builds the site next to the target and replaces it only at the end (BER-023).
 
     @relation(BER-023, scope=function)
     """
     if not (args.strictdoc / "index.html").is_file():
-        raise SystemExit(f"Kein Export von StrictDoc in {args.strictdoc}")
-    # Erst in ein Nachbarverzeichnis bauen. Scheitert der Bau, bleibt eine
-    # vorhandene Seite stehen.
+        raise SystemExit(f"No StrictDoc export in {args.strictdoc}")
+    # Build into a sibling directory first. If the build fails, an existing
+    # site stays in place.
     target: Path = args.out
     out = target.with_name(target.name + ".tmp")
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
-    shutil.copytree(args.strictdoc, out / "anforderungen")
-    # Logo und Symbol der Seite (BER-020).
+    shutil.copytree(args.strictdoc, out / REQUIREMENTS_DIR)
+    # Logo and icon of the site (BER-020).
     for source, name in [(args.root / LOGO, "logo.png"), (args.root / ICON, "favicon.png")]:
         if source.is_file():
             shutil.copyfile(source, out / name)
@@ -613,7 +619,7 @@ def build(args: argparse.Namespace) -> dict:
     for item in args.junit:
         title, _, path = item.partition("=")
         if not path:
-            raise SystemExit(f"--junit erwartet NAME=DATEI, nicht {item!r}")
+            raise SystemExit(f"--junit expects NAME=FILE, not {item!r}")
         suites.append(read_junit(title, Path(path)))
 
     has = {
@@ -623,7 +629,7 @@ def build(args: argparse.Namespace) -> dict:
     metrics = {
         "version": args.version,
         "commit": args.commit,
-        "built": args.date or datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC"),
+        "built": args.date or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "requirements": requirement_metrics(
             read_requirements(args.root / "req" / "sdoc"), read_linked_uids(args.root)
         ),
@@ -648,11 +654,11 @@ def build(args: argparse.Namespace) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--root", type=Path, default=ROOT, help="Wurzel des Repositorys")
-    parser.add_argument("--strictdoc", type=Path, required=True, help="HTML-Export von StrictDoc")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Root of the repository")
+    parser.add_argument("--strictdoc", type=Path, required=True, help="HTML export of StrictDoc")
     parser.add_argument(
-        "--junit", action="append", default=[], metavar="NAME=DATEI",
-        help="JUnit-Datei eines Testlaufs, mehrfach möglich",
+        "--junit", action="append", default=[], metavar="NAME=FILE",
+        help="JUnit file of a test run, can be given several times",
     )
     parser.add_argument("--rust-coverage-json", type=Path)
     parser.add_argument("--rust-coverage-html", type=Path)
@@ -660,14 +666,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--python-coverage-html", type=Path)
     parser.add_argument("--version", default="")
     parser.add_argument("--commit", default="")
-    parser.add_argument("--date", default="", help="Zeitstempel auf der Seite (Vorgabe: jetzt)")
+    parser.add_argument("--date", default="", help="Timestamp on the page (default: now)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     metrics = build(args)
     tests = metrics["tests"]
     print(
-        f"Seite in {args.out}: {metrics['requirements']['all']['total']} Anforderungen, "
-        f"{tests['passed']} von {tests['total']} Tests bestanden"
+        f"Site in {args.out}: {metrics['requirements']['all']['total']} requirements, "
+        f"{tests['passed']} of {tests['total']} tests passed"
     )
     return 0
 

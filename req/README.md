@@ -1,107 +1,114 @@
-# Anforderungen
+# Requirements
 
-Die Anforderungen an DenTiler stehen als [StrictDoc](https://github.com/the78mole/strictdoc)-Dokumente
-in `req/sdoc`.
+> 🇩🇪 Deutsche Fassung: [README_de.md](README_de.md)
 
-| Datei | Inhalt | UIDs |
+The requirements for DenTiler are [StrictDoc](https://github.com/the78mole/strictdoc)
+documents in `req/sdoc`.
+
+| File | Content | UIDs |
 | --- | --- | --- |
-| `01_nutzeranforderungen.sdoc` | Was der Nutzer erreichen will | `UR-` |
-| `02_architektur.sdoc` | Aufbau des Plugins, unterstützte KiCad-Versionen | `ARCH-` |
-| `03_pcb_editor.sdoc` | Knöpfe im PCB-Editor | `PCB-` |
-| `04_platzierung.sdoc` | Bauteile platzieren (Auto-Placer), erster Entwurf aus DiggerRouter | `PLA-` |
-| `05_vorschlaege.sdoc` | Vorschläge ohne Themendokument, noch nicht bestätigt (derzeit leer) | `VOR-` |
-| `06_bereitstellung.sdoc` | Paket für den Plugin-Manager, gemeinsames PCM-Repository, Projektseite auf GitHub Pages | `BER-` |
-| `grammar.sgra` | Gemeinsame Grammatik aller Dokumente | |
+| `01_user_requirements.sdoc` | What the user wants to achieve | `UR-` |
+| `02_architecture.sdoc` | Structure of the plugin, supported KiCad versions, language | `ARCH-` |
+| `03_pcb_editor.sdoc` | Buttons in the PCB editor | `PCB-` |
+| `04_placement.sdoc` | Placing footprints (auto-placer), first draft from DiggerRouter | `PLA-` |
+| `05_proposals.sdoc` | Proposals without a topic document, not yet confirmed (currently empty) | `VOR-` |
+| `06_delivery.sdoc` | Package for the Plugin Manager, shared PCM repository, project page on GitHub Pages | `BER-` |
+| `grammar.sgra` | Grammar shared by all documents | |
 
-Jede Systemanforderung verweist mit einer `Parent`-Relation auf die
-Nutzeranforderung, aus der sie folgt.
+Every system requirement references the user requirement it follows from with
+a `Parent` relation.
 
-Das Feld `STATUS` zeigt den Stand einer Anforderung: `Vorschlag`, `Abgestimmt`,
-`Umgesetzt` oder `Verifiziert`. `Umgesetzt` heißt, dass der Code auf `main` die ganze Aussage
-erfüllt, `Verifiziert`, dass ein automatischer Test sie nachweist. Jeder Pull Request zieht den
-Status der Anforderungen nach, die er betrifft (siehe [CONTRIBUTING.md](../CONTRIBUTING.md#anforderungen)). Das Feld `AUSBAUSTUFE` hat den Wert `Basis`, wenn eine Anforderung
-zum ersten Umfang gehört, und `Später`, wenn sie bewusst später kommt. `KiCad 11` kennzeichnet
-Anforderungen, die eine Schnittstelle brauchen, die es erst ab KiCad 11 gibt. Jede Anforderung trägt den Wert ausdrücklich, damit die
-Auswahl-Statistik sie zählt. Das Feld `HERKUNFT` nennt die Quelle, aus der eine
-Anforderung abgeleitet ist. Ein bestätigter Vorschlag aus
-`05_vorschlaege.sdoc` wandert mit neuer UID in das Dokument seines
-Themengebiets.
+The requirements are written in English. Every requirement carries its German
+wording (title, statement, rationale, comments) in a comment starting with
+`[DE]`. The UIDs and the document UIDs (such as `DT-SYS-PLA`) kept their
+original German-derived prefixes so that existing links stay valid.
 
-## HTML erzeugen
+The field `STATUS` shows the state of a requirement: `Proposed`, `Agreed`,
+`Implemented` or `Verified`. `Implemented` means that the code on `main`
+fulfils the whole statement, `Verified` that an automated test proves it.
+Every pull request updates the status of the requirements it touches (see
+[CONTRIBUTING.md](../CONTRIBUTING.md#requirements)). The field `STAGE` has the
+value `Base` if a requirement belongs to the first scope and `Later` if it
+deliberately comes later. `KiCad 11` marks requirements that need an interface
+that only exists from KiCad 11 on. Every requirement carries the value
+explicitly so that the choice statistics count it. The field `ORIGIN` names
+the source a requirement is derived from. A confirmed proposal from
+`05_proposals.sdoc` moves to the document of its topic with a new UID.
 
-StrictDoc kommt aus dem Fork `the78mole/strictdoc`. `req/requirements.txt`
-legt den Commit des Branch `integration/all-features` fest. Der Branch vereint
-`STATIC_EDITING`, den Single-File-Export und `CHOICE_STATISTICS_SCREEN`. Die Befehle laufen im Wurzelverzeichnis des Repos. Dort
-liegt die Konfiguration `strictdoc_config.py`.
+## Generating HTML
+
+StrictDoc comes from the fork `the78mole/strictdoc`. `req/requirements.txt`
+pins the commit of the branch `integration/all-features`. The branch combines
+`STATIC_EDITING`, the single-file export and `CHOICE_STATISTICS_SCREEN`. The
+commands run in the root directory of the repo, where the configuration
+`strictdoc_config.py` lives.
 
 ```sh
 pip install -r req/requirements.txt
 strictdoc export . --output-dir output
 ```
 
-Der Export liegt danach in `output/html/index.html`.
+The export is then in `output/html/index.html`.
 
-## Veröffentlichung
+## Publication
 
-Der Workflow `Build` veröffentlicht den Export an zwei Stellen:
+The workflow `Build` publishes the export in two places:
 
-- **GitHub Pages:** Jeder Push auf `main` veröffentlicht den HTML-Export unter
-  <https://the78mole.github.io/DenTiler/anforderungen/>. Die
-  [Übersichtsseite](https://the78mole.github.io/DenTiler/) davor zeigt den
-  Stand der Umsetzung und den Anteil der Anforderungen mit Verweis im Code.
-- **Release:** Jeder Push auf `main` ergibt ein Release. Es erhält die Datei
-  `DenTiler-Anforderungen-<tag>.html`. Sie enthält den gesamten Export in
-  einer Datei. Mermaid, MathJax und PlantUML lädt sie vom CDN.
+- **GitHub Pages:** every push to `main` publishes the HTML export at
+  <https://the78mole.github.io/DenTiler/requirements/>. The
+  [overview page](https://the78mole.github.io/DenTiler/) in front of it shows
+  the implementation status and the share of requirements referenced in code.
+- **Release:** every push to `main` results in a release. It gets the file
+  `DenTiler-Requirements-<tag>.html`, which contains the whole export in one
+  file. It loads Mermaid, MathJax and PlantUML from the CDN.
 
-Bei einem Pull Request hängt der Export als Artefakt `anforderungen-html` am
-Lauf.
+For a pull request, the export is attached to the run as artifact
+`requirements-html`.
 
-Die Datei für ein Release entsteht lokal so:
+The release file is created locally like this:
 
 ```sh
 strictdoc export . --output-dir output --formats html-single --html-single-libraries cdn
 ```
 
-Sie liegt danach in `output/html-single/DenTiler.html`.
+It is then in `output/html-single/DenTiler.html`.
 
-## Anforderungen im Browser ändern
+## Editing requirements in the browser
 
-Das Feature `STATIC_EDITING` ist eingeschaltet. Leser des HTML-Exports ändern
-Anforderungen direkt im Browser, ohne Server:
+The feature `STATIC_EDITING` is enabled. Readers of the HTML export edit
+requirements directly in the browser, without a server:
 
-1. Im Dokument auf den Bearbeiten-Knopf eines Knotens klicken, Felder ändern
-   und speichern.
-2. Unten rechts den Namen eintragen und "Export changes as JSON" wählen.
-3. Die JSON-Datei auf GitHub im Ordner `changes/` hochladen ("Add file",
-   "Upload files") und dabei einen neuen Branch `changes/<name>` anlegen.
+1. Click the edit button of a node in the document, change fields and save.
+2. Enter your name at the bottom right and choose "Export changes as JSON".
+3. Upload the JSON file on GitHub to the folder `changes/` ("Add file",
+   "Upload files") and create a new branch `changes/<name>` while doing so.
 
-Der Workflow `StrictDoc` wendet die Datei auf die SDoc-Dateien an, löscht sie
-aus dem Branch und öffnet einen Pull Request. Der Pull Request nennt das
-Ergebnis je Knoten. Bei einem Konflikt bleibt der betroffene Knoten
-unverändert. Der Workflow `Build` startet für diesen Pull Request nicht von
-selbst. Er lässt sich unter "Actions", "Build", "Run workflow" für den Branch
-starten.
+The workflow `StrictDoc` applies the file to the SDoc files, deletes it from
+the branch and opens a pull request. The pull request names the result per
+node. On a conflict, the affected node stays unchanged. The workflow `Build`
+does not start by itself for this pull request. It can be started for the
+branch under "Actions", "Build", "Run workflow".
 
-Der Workflow braucht die Einstellung "Allow GitHub Actions to create and
-approve pull requests" unter "Settings", "Actions", "General".
+The workflow needs the setting "Allow GitHub Actions to create and approve
+pull requests" under "Settings", "Actions", "General".
 
-Lokal geht es so:
+Locally it works like this:
 
 ```sh
-strictdoc apply-changes . strictdoc-changes-<name>-<zeit>.json --dry-run
-strictdoc apply-changes . strictdoc-changes-<name>-<zeit>.json
+strictdoc apply-changes . strictdoc-changes-<name>-<time>.json --dry-run
+strictdoc apply-changes . strictdoc-changes-<name>-<time>.json
 ```
 
-Alle Knoten haben eine MID in der Quelldatei und sind damit änderbar. Neue
-Knoten erhalten ihre MID mit `strictdoc format .`.
+All nodes have a MID in the source file and can therefore be edited. New nodes
+get their MID with `strictdoc format .`.
 
-Die Dokumente nutzen kein `[DOCUMENT_FROM_FILE]`. Der statische Editor kann
-Knoten aus eingebundenen Dokumenten nicht ändern.
+The documents do not use `[DOCUMENT_FROM_FILE]`. The static editor cannot
+change nodes from included documents.
 
-## Neue Anforderung anlegen
+## Adding a new requirement
 
-1. Die Anforderung mit der nächsten freien UID in das passende Dokument
-   schreiben.
-2. `strictdoc format .` ausführen. Der Befehl ergänzt die MID.
-3. `strictdoc export . --output-dir output` ausführen. Der Befehl bricht bei
-   unbekannten UIDs in Relationen und Links ab.
+1. Write the requirement in English with the next free UID into the matching
+   document. Add the German wording in a comment starting with `[DE]`.
+2. Run `strictdoc format .`. The command adds the MID.
+3. Run `strictdoc export . --output-dir output`. The command aborts on
+   unknown UIDs in relations and links.

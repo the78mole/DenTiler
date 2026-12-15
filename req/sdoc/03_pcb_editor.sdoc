@@ -1,8 +1,8 @@
 [DOCUMENT]
 MID: a9de44735ff04ced8ad671a2698099d5
-TITLE: DenTiler: Knöpfe und Fenster in KiCad
+TITLE: DenTiler: Buttons and windows in KiCad
 UID: DT-SYS-PCB
-VERSION: @GIT_VERSION (Git-Branch: @GIT_BRANCH)
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
 DATE: @GIT_COMMIT_DATETIME
 PREFIX: PCB-
 OPTIONS:
@@ -16,17 +16,28 @@ IMPORT_FROM_FILE: @dentiler
 [REQUIREMENT]
 MID: ceb9153a0455484ba5c03970a5c1d4e5
 UID: PCB-001
-STATUS: Abgestimmt
-AUSBAUSTUFE: Basis
-TITLE: Knopf "DenTiler"
+STATUS: Agreed
+STAGE: Base
+TITLE: Button "DenTiler"
 STATEMENT: >>>
-Das Plugin muss im PCB-Editor einen Knopf "DenTiler" anbieten, der die Versionen von Plugin, KiCad, Python, wxPython und Platzierungs-Kern, die Plattform und die Zahl der Bauteile der offenen Platine zeigt. Haben Plugin und Platzierungs-Kern verschiedene Versionen, muss die Ausgabe davor warnen.
+The plugin must offer a button "DenTiler" in the PCB editor that shows the versions of plugin, KiCad, Python, wxPython and placement core, the platform and the number of footprints of the open board. If plugin and placement core have different versions, the output must warn about it.
 <<<
 RATIONALE: >>>
-Mit dem Knopf lässt sich prüfen, ob die Installation über den Plugin-Manager vollständig ist.
+The button lets the user check whether the installation via the Plugin Manager is complete.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 aus DiggerRouter PCB-007 übernommen. Statt der Netze je Routing-Stand zählt der Knopf die Bauteile.
+[Claude] Taken over from DiggerRouter PCB-007 on 14.12.2026. Instead of the nets per routing state, the button counts the footprints.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Knopf "DenTiler"
+
+Aussage: Das Plugin muss im PCB-Editor einen Knopf "DenTiler" anbieten, der die Versionen von Plugin, KiCad, Python, wxPython und Platzierungs-Kern, die Plattform und die Zahl der Bauteile der offenen Platine zeigt. Haben Plugin und Platzierungs-Kern verschiedene Versionen, muss die Ausgabe davor warnen.
+
+Begründung: Mit dem Knopf lässt sich prüfen, ob die Installation über den Plugin-Manager vollständig ist.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter PCB-007 übernommen. Statt der Netze je Routing-Stand zählt der Knopf die Bauteile.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -37,14 +48,23 @@ RELATIONS:
 [REQUIREMENT]
 MID: f2c1b91c0f5945499e9f1b4b793d5358
 UID: PCB-002
-STATUS: Abgestimmt
-AUSBAUSTUFE: Basis
-TITLE: Knopf "Bauteile platzieren"
+STATUS: Agreed
+STAGE: Base
+TITLE: Button "Place footprints"
 STATEMENT: >>>
-Das Plugin muss in der Werkzeugleiste des PCB-Editors einen Knopf anbieten, der die Platzierung nach [LINK: PLA-001] startet.
+The plugin must offer a button in the toolbar of the PCB editor that starts the placement according to [LINK: PLA-001].
 <<<
 COMMENT: >>>
-[Claude] Aus DiggerRouter PCB-006 übernommen. Am 14.12.2026 entschieden: Die Platzierung erhält ein eigenes Fenster mit einer Bauteilliste, siehe [LINK: PCB-003].
+[Claude] Taken over from DiggerRouter PCB-006. Decided on 14.12.2026: placement gets a window of its own with a footprint list, see [LINK: PCB-003].
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Knopf "Bauteile platzieren"
+
+Aussage: Das Plugin muss in der Werkzeugleiste des PCB-Editors einen Knopf anbieten, der die Platzierung nach [LINK: PLA-001] startet.
+
+Kommentar: [Claude] Aus DiggerRouter PCB-006 übernommen. Am 14.12.2026 entschieden: Die Platzierung erhält ein eigenes Fenster mit einer Bauteilliste, siehe [LINK: PCB-003].
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -53,17 +73,28 @@ RELATIONS:
 [REQUIREMENT]
 MID: 166b4cc0004e4bb8b96cf23f47794dbc
 UID: PCB-003
-STATUS: Abgestimmt
-AUSBAUSTUFE: Basis
-TITLE: Fenster mit Bauteilliste
+STATUS: Agreed
+STAGE: Base
+TITLE: Window with footprint list
 STATEMENT: >>>
-Das Plugin muss ein Fenster mit einer Liste aller Bauteile der Platine anbieten. Die Liste muss je Bauteil die Referenz, die Seite, ob es gesperrt ist, und die Vorgaben für die Platzierung zeigen. In der Liste muss der Nutzer die Vorgaben je Bauteil ändern können, mindestens die erlaubte Seite nach [LINK: PLA-027], und die Platzierung starten können.
+The plugin must offer a window with a list of all footprints of the board. For each footprint, the list must show the reference, the side, whether it is locked, and the placement constraints. In the list, the user must be able to change the constraints per footprint, at least the allowed side according to [LINK: PLA-027], and start the placement.
 <<<
 RATIONALE: >>>
-Vorgaben je Bauteil lassen sich in einem einfachen Dialog nicht übersichtlich pflegen. Das Fenster folgt dem Vorbild der Signalliste von DiggerRouter.
+Constraints per footprint cannot be maintained clearly in a simple dialog. The window follows the example of the signal list of DiggerRouter.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt.
+[Claude] Added on 14.12.2026 at the user's request.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Fenster mit Bauteilliste
+
+Aussage: Das Plugin muss ein Fenster mit einer Liste aller Bauteile der Platine anbieten. Die Liste muss je Bauteil die Referenz, die Seite, ob es gesperrt ist, und die Vorgaben für die Platzierung zeigen. In der Liste muss der Nutzer die Vorgaben je Bauteil ändern können, mindestens die erlaubte Seite nach [LINK: PLA-027], und die Platzierung starten können.
+
+Begründung: Vorgaben je Bauteil lassen sich in einem einfachen Dialog nicht übersichtlich pflegen. Das Fenster folgt dem Vorbild der Signalliste von DiggerRouter.
+
+Kommentar: [Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -74,17 +105,28 @@ RELATIONS:
 [REQUIREMENT]
 MID: 8fde0920f0984f89835fd0f17b9106f1
 UID: PCB-004
-STATUS: Abgestimmt
-AUSBAUSTUFE: Basis
-TITLE: Bauteil von Hand setzen
+STATUS: Agreed
+STAGE: Base
+TITLE: Placing a footprint by hand
 STATEMENT: >>>
-Die Bauteilliste nach [LINK: PCB-003] muss je Bauteil einen Knopf und einen Befehl im Kontextmenü anbieten, die das Bauteil sofort an den Mauszeiger im PCB-Editor hängen, damit der Nutzer es von Hand platziert. Der Vorgang muss sich wie das Verschieben in KiCad mit einem Klick absetzen und mit Escape abbrechen lassen.
+The footprint list according to [LINK: PCB-003] must offer, per footprint, a button and a context menu command that immediately attach the footprint to the mouse pointer in the PCB editor so that the user places it by hand. Like moving in KiCad, the operation must be finished with a click and cancelled with Escape.
 <<<
 RATIONALE: >>>
-Einzelne Bauteile, etwa Stecker oder Bedienelemente, setzt der Nutzer lieber selbst. Er soll sie dafür nicht erst auf der Platine suchen müssen.
+The user prefers to place single footprints, such as connectors or controls, personally. They should not have to search for them on the board first.
 <<<
 COMMENT: >>>
-[Claude] Am 14.12.2026 aus dem Vorschlag DT-SYS-VOR-001 des Nutzers übernommen. Die IPC-API von KiCad 10 bietet dafür ``Board.interactive_move``. Bis der Nutzer das Bauteil abgesetzt hat, antwortet die API mit ``AS_BUSY``.
+[Claude] Taken over from the user's proposal DT-SYS-VOR-001 on 14.12.2026. The IPC API of KiCad 10 offers ``Board.interactive_move`` for this. Until the user has dropped the footprint, the API answers with ``AS_BUSY``.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Bauteil von Hand setzen
+
+Aussage: Die Bauteilliste nach [LINK: PCB-003] muss je Bauteil einen Knopf und einen Befehl im Kontextmenü anbieten, die das Bauteil sofort an den Mauszeiger im PCB-Editor hängen, damit der Nutzer es von Hand platziert. Der Vorgang muss sich wie das Verschieben in KiCad mit einem Klick absetzen und mit Escape abbrechen lassen.
+
+Begründung: Einzelne Bauteile, etwa Stecker oder Bedienelemente, setzt der Nutzer lieber selbst. Er soll sie dafür nicht erst auf der Platine suchen müssen.
+
+Kommentar: [Claude] Am 14.12.2026 aus dem Vorschlag DT-SYS-VOR-001 des Nutzers übernommen. Die IPC-API von KiCad 10 bietet dafür ``Board.interactive_move``. Bis der Nutzer das Bauteil abgesetzt hat, antwortet die API mit ``AS_BUSY``.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -95,14 +137,23 @@ RELATIONS:
 [REQUIREMENT]
 MID: f1fe614bef5f43d498de9c6e8053af5e
 UID: PCB-005
-STATUS: Abgestimmt
-AUSBAUSTUFE: KiCad 11
-TITLE: Knopf im Schaltplan-Editor
+STATUS: Agreed
+STAGE: KiCad 11
+TITLE: Button in the schematic editor
 STATEMENT: >>>
-Das Plugin muss im Schaltplan-Editor einen Knopf "DenTiler" anbieten, mit dem der Nutzer den ausgewählten Symbolen die Vorgaben für die Platzierung gibt, mindestens die Zuordnung zu einem Bereich nach [LINK: PLA-020], oder die Bauteilliste nach [LINK: PCB-003] mit diesen Bauteilen öffnet.
+The plugin must offer a button "DenTiler" in the schematic editor with which the user gives the selected symbols placement constraints, at least the assignment to an area according to [LINK: PLA-020], or opens the footprint list according to [LINK: PCB-003] with these footprints.
 <<<
 RATIONALE: >>>
-Welche Bauteile zusammengehören, entscheidet der Nutzer meist beim Zeichnen des Schaltplans. KiCad 10 hat noch keine IPC-API für den Schaltplan, kicad-python bereitet sie für KiCad 11 vor.
+Which footprints belong together is usually decided while drawing the schematic. KiCad 10 has no IPC API for the schematic yet; kicad-python prepares it for KiCad 11.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Knopf im Schaltplan-Editor
+
+Aussage: Das Plugin muss im Schaltplan-Editor einen Knopf "DenTiler" anbieten, mit dem der Nutzer den ausgewählten Symbolen die Vorgaben für die Platzierung gibt, mindestens die Zuordnung zu einem Bereich nach [LINK: PLA-020], oder die Bauteilliste nach [LINK: PCB-003] mit diesen Bauteilen öffnet.
+
+Begründung: Welche Bauteile zusammengehören, entscheidet der Nutzer meist beim Zeichnen des Schaltplans. KiCad 10 hat noch keine IPC-API für den Schaltplan, kicad-python bereitet sie für KiCad 11 vor.
 <<<
 RELATIONS:
 - TYPE: Parent

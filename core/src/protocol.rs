@@ -1,13 +1,13 @@
-//! Anfragen und Antworten zwischen Plugin und Kern.
+//! Requests and responses between plugin and core.
 //!
-//! Das Plugin schreibt genau eine Anfrage als JSON auf die Standardeingabe:
+//! The plugin writes exactly one request as JSON to standard input:
 //!
 //! ```json
 //! {"schema": 1, "command": "ping"}
 //! ```
 //!
-//! Der Kern antwortet mit einer Zeile JSON auf der Standardausgabe, entweder
-//! `{"ok": true, "result": {...}}` oder
+//! The core answers with one line of JSON on standard output, either
+//! `{"ok": true, "result": {...}}` or
 //! `{"ok": false, "error": {"code": "...", "message": "..."}}`.
 //!
 //! @relation(ARCH-007, scope=file)
@@ -15,28 +15,28 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-/// Version des Protokolls, muss zu `SCHEMA` in `plugin/dentiler/core.py` passen.
+/// Protocol version, must match `SCHEMA` in `plugin/dentiler/core.py`.
 pub const SCHEMA: u32 = 1;
 
-/// Stand des Ablaufs, den `--version` nennt. Das Plugin lehnt einen Kern ab,
-/// der älter ist, als es braucht (ARCH-009).
+/// Protocol level reported by `--version`. The plugin rejects a core that is
+/// older than it needs (ARCH-009).
 pub const PROTOCOL: u32 = 1;
 
-/// Eine Anfrage des Plugins.
+/// A request from the plugin.
 #[derive(Debug, Deserialize)]
 pub struct Request {
     pub schema: u32,
     pub command: String,
 }
 
-/// Fehler einer Anfrage.
+/// Error of a request.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Error {
     pub code: String,
     pub message: String,
 }
 
-/// Antwort des Kerns.
+/// Response of the core.
 #[derive(Debug, Serialize)]
 pub struct Response {
     pub ok: bool,
@@ -67,7 +67,7 @@ impl Response {
     }
 }
 
-/// Beantwortet eine Anfrage, die schon als JSON gelesen ist.
+/// Answers a request that has already been parsed as JSON.
 pub fn respond(request: Value) -> Response {
     let request: Request = match serde_json::from_value(request) {
         Ok(request) => request,
@@ -77,21 +77,21 @@ pub fn respond(request: Value) -> Response {
         return Response::failure(
             "unsupported_schema",
             format!(
-                "Schema {} wird nicht unterstützt, erwartet {SCHEMA}",
+                "Schema {} is not supported, expected {SCHEMA}",
                 request.schema
             ),
         );
     }
     match request.command.as_str() {
         "ping" => Response::success(json!({ "version": crate::VERSION, "protocol": PROTOCOL })),
-        other => Response::failure("unknown_command", format!("Unbekanntes Kommando: {other}")),
+        other => Response::failure("unknown_command", format!("Unknown command: {other}")),
     }
 }
 
-/// Beantwortet eine Anfrage als Text.
+/// Answers a request given as text.
 pub fn handle(input: &str) -> Response {
     if input.trim().is_empty() {
-        return Response::failure("empty_request", "Keine Anfrage erhalten");
+        return Response::failure("empty_request", "No request received");
     }
     match serde_json::from_str::<Value>(input) {
         Ok(value) => respond(value),
@@ -99,9 +99,9 @@ pub fn handle(input: &str) -> Response {
     }
 }
 
-/// Antwort auf eine Anfrage, die kein gültiges JSON ist.
+/// Response to a request that is not valid JSON.
 pub fn invalid_request(error: &serde_json::Error) -> Response {
-    Response::failure("invalid_request", format!("Anfrage nicht lesbar: {error}"))
+    Response::failure("invalid_request", format!("Cannot read request: {error}"))
 }
 
 #[cfg(test)]
@@ -109,7 +109,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ping_nennt_version_und_protokoll() {
+    fn ping_reports_version_and_protocol() {
         let response = handle(r#"{"schema": 1, "command": "ping"}"#);
         assert!(response.ok);
         let result = response.result.unwrap();
@@ -118,20 +118,20 @@ mod tests {
     }
 
     #[test]
-    fn unbekanntes_kommando_wird_abgelehnt() {
-        let response = handle(r#"{"schema": 1, "command": "fliegen"}"#);
+    fn unknown_command_is_rejected() {
+        let response = handle(r#"{"schema": 1, "command": "fly"}"#);
         assert!(!response.ok);
         assert_eq!(response.error.unwrap().code, "unknown_command");
     }
 
     #[test]
-    fn falsches_schema_wird_abgelehnt() {
+    fn wrong_schema_is_rejected() {
         let response = handle(r#"{"schema": 99, "command": "ping"}"#);
         assert_eq!(response.error.unwrap().code, "unsupported_schema");
     }
 
     #[test]
-    fn leere_und_kaputte_anfragen() {
+    fn empty_and_broken_requests() {
         assert_eq!(handle("").error.unwrap().code, "empty_request");
         assert_eq!(handle("{").error.unwrap().code, "invalid_request");
         assert_eq!(
