@@ -1,4 +1,4 @@
-"""Zugriff des Plugins auf KiCad über die IPC-API.
+"""Access of the plugin to KiCad via the IPC API.
 
 @relation(ARCH-001, ARCH-005, scope=file)
 """
@@ -11,18 +11,18 @@ IDENTIFIER = "com.github.the78mole.dentiler"
 
 
 def footprint_summary(footprints: list[Any]) -> dict[str, int]:
-    """Zählt die Bauteile einer Platine, davon die gesperrten."""
+    """Counts the footprints of a board and how many of them are locked."""
     locked = sum(1 for footprint in footprints if getattr(footprint, "locked", False))
     return {"total": len(footprints), "locked": locked}
 
 
 def shows_plugin_output(version: tuple[int, int, int] | None) -> bool:
-    """Zeigt diese Version von KiCad, was eine Aktion ausgibt?
+    """Does this version of KiCad show the output of an action?
 
-    Ab 10.0.1 stehen die Ausgaben in den Meldungen von KiCad. Davor sieht
-    der Nutzer sie nicht, auch nicht mit KiCad 9. Ohne bekannte Version
-    gilt das Alte: Ein Fenster zu viel schadet weniger als eine Meldung,
-    die niemand sieht.
+    From 10.0.1 on, the output appears in the KiCad messages. Before that the
+    user does not see it, not even with KiCad 9. Without a known version the
+    old behaviour applies: one window too many does less harm than a message
+    nobody sees.
 
     @relation(ARCH-006, scope=function)
     """
@@ -30,11 +30,11 @@ def shows_plugin_output(version: tuple[int, int, int] | None) -> bool:
 
 
 def kicad_version() -> tuple[int, int, int] | None:
-    """Version des laufenden KiCad oder ``None``, wenn sie nicht zu erfahren ist."""
+    """Version of the running KiCad or ``None`` if it cannot be determined."""
     try:
         from kipy import KiCad
 
         version = KiCad(timeout_ms=3000).get_version()
         return int(version.major), int(version.minor), int(version.patch)
-    except Exception:  # noqa: BLE001 - ohne Version gelten die Vorgaben
+    except Exception:  # noqa: BLE001 - without a version the defaults apply
         return None

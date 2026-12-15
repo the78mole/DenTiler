@@ -1,4 +1,4 @@
-# Wer hier steht, wird bei einem Pull Request, der den Pfad berührt, von selbst
-# um ein Review gebeten.
+# Owners listed here are automatically asked for a review on every pull
+# request that touches the path.
 
 *   @the78mole

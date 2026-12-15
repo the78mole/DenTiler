@@ -1,9 +1,9 @@
 [package]
 name = "dentiler-core"
-# Die veröffentlichte Version kommt beim Bauen aus DENTILER_VERSION (siehe build.rs).
+# The published version comes from DENTILER_VERSION at build time (see build.rs).
 version = "0.0.0"
 edition = "2021"
-description = "Platzierungs-Kern von DenTiler"
+description = "Placement core of DenTiler"
 license = "MIT"
 publish = false
 

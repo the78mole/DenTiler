@@ -1,4 +1,4 @@
-//! Startet das Programm `dentiler-core` wie das Plugin.
+//! Starts the program `dentiler-core` the way the plugin does.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -9,7 +9,7 @@ fn core() -> Command {
 
 /// @relation(ARCH-009, scope=function)
 #[test]
-fn version_ist_json_mit_plattform() {
+fn version_is_json_with_platform() {
     let output = core().arg("--version").output().unwrap();
     assert!(output.status.success());
     let info: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -20,7 +20,7 @@ fn version_ist_json_mit_plattform() {
 
 /// @relation(ARCH-007, scope=function)
 #[test]
-fn run_beantwortet_eine_anfrage() {
+fn run_answers_a_request() {
     let mut child = core()
         .arg("run")
         .stdin(Stdio::piped())
@@ -41,7 +41,7 @@ fn run_beantwortet_eine_anfrage() {
 }
 
 #[test]
-fn ohne_argument_endet_mit_fehler() {
+fn without_argument_exits_with_error() {
     let output = core().output().unwrap();
     assert_eq!(output.status.code(), Some(2));
 }

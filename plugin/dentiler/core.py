@@ -1,8 +1,8 @@
-"""Findet und startet den Platzierungs-Kern für die laufende Plattform.
+"""Finds and starts the placement core for the running platform.
 
-Der Kern ist ein eigenständiges Programm in Rust. Das PCM-Paket enthält ihn für
-jede unterstützte Plattform unter ``bin/<plattform>/``. Das Plugin wählt beim
-Start das passende Programm aus.
+The core is a standalone program written in Rust. The PCM package contains it
+for every supported platform under ``bin/<platform>/``. The plugin picks the
+matching program at start.
 
 @relation(ARCH-003, ARCH-007, scope=file)
 """
@@ -17,13 +17,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-#: Version des Protokolls, muss zu ``SCHEMA`` im Kern passen.
+from .i18n import _
+
+#: Protocol version, must match ``SCHEMA`` in the core.
 SCHEMA = 1
 
-#: Verzeichnis mit den Programmen des Kerns, je Plattform ein Unterverzeichnis.
+#: Directory with the core programs, one subdirectory per platform.
 BIN_DIR = Path(__file__).resolve().parent.parent / "bin"
 
-#: Umgebungsvariable, mit der Entwickler einen selbst gebauten Kern vorgeben.
+#: Environment variable with which developers select a core they built themselves.
 ENV_OVERRIDE = "DENTILER_CORE"
 
 _ARCH_ALIASES = {
@@ -36,11 +38,11 @@ _ARCH_ALIASES = {
 
 
 class CoreNotFoundError(RuntimeError):
-    """Für die laufende Plattform liegt kein Platzierungs-Kern im Paket."""
+    """The package contains no placement core for the running platform."""
 
 
 def platform_tag(system: str | None = None, machine: str | None = None) -> str:
-    """Name des Unterverzeichnisses in ``bin/`` für eine Plattform (ARCH-008).
+    """Name of the subdirectory in ``bin/`` for a platform (ARCH-008).
 
     @relation(ARCH-008, scope=function)
     """
@@ -48,10 +50,10 @@ def platform_tag(system: str | None = None, machine: str | None = None) -> str:
     machine = (machine or platform.machine()).lower()
     arch = _ARCH_ALIASES.get(machine, machine)
     if system.startswith("darwin") or system == "macos":
-        # Ein Programm für Intel und Apple Silicon zugleich.
+        # One program for Intel and Apple Silicon at once.
         return "macos-universal"
     if system.startswith("win"):
-        # Windows auf ARM führt das x86_64-Programm über die Emulation aus.
+        # Windows on ARM runs the x86_64 program through emulation.
         return "windows-x86_64"
     if system.startswith("linux"):
         return f"linux-{arch}"
@@ -64,7 +66,7 @@ def executable_name(system: str | None = None) -> str:
 
 
 def find_core(bin_dir: Path | None = None) -> Path:
-    """Pfad zum Platzierungs-Kern für die laufende Plattform (ARCH-008).
+    """Path of the placement core for the running platform (ARCH-008).
 
     @relation(ARCH-008, scope=function)
     """
@@ -72,7 +74,7 @@ def find_core(bin_dir: Path | None = None) -> Path:
     if override:
         path = Path(override)
         if not path.is_file():
-            raise CoreNotFoundError(f"{ENV_OVERRIDE} zeigt auf keine Datei: {path}")
+            raise CoreNotFoundError(_("{variable} does not point to a file: {path}").format(variable=ENV_OVERRIDE, path=path))
         return path
 
     bin_dir = bin_dir or BIN_DIR
@@ -84,15 +86,16 @@ def find_core(bin_dir: Path | None = None) -> Path:
             else []
         )
         raise CoreNotFoundError(
-            f"Kein Platzierungs-Kern für die Plattform {platform_tag()} gefunden. "
-            f"Im Paket vorhanden: {', '.join(available) or 'keine'}."
+            _("No placement core found for the platform {platform}. Available in the package: {available}.").format(
+                platform=platform_tag(), available=", ".join(available) or _("none")
+            )
         )
     _ensure_executable(path)
     return path
 
 
 def _ensure_executable(path: Path) -> None:
-    """Setzt das Ausführungsrecht. Der Plugin-Manager von KiCad entpackt ohne."""
+    """Sets the execute permission. The KiCad Plugin Manager unpacks without it."""
     if os.name == "nt":
         return
     mode = path.stat().st_mode
@@ -102,18 +105,18 @@ def _ensure_executable(path: Path) -> None:
 
 
 def _popen_kwargs() -> dict:
-    """Startet den Kern, ohne dass der Nutzer ein Fenster sieht (ARCH-004).
+    """Starts the core without the user seeing a window (ARCH-004).
 
     @relation(ARCH-004, scope=function)
     """
     if os.name == "nt":
-        # Kein Konsolenfenster aufblitzen lassen.
+        # Do not flash a console window.
         return {"creationflags": subprocess.CREATE_NO_WINDOW}
     return {}
 
 
 def core_version(path: Path | None = None, timeout: float = 10.0) -> dict:
-    """Fragt den Kern nach seiner Version."""
+    """Asks the core for its version."""
     path = path or find_core()
     result = subprocess.run(
         [str(path), "--version"],
@@ -127,7 +130,7 @@ def core_version(path: Path | None = None, timeout: float = 10.0) -> dict:
 
 
 class CoreError(RuntimeError):
-    """Der Kern hat eine Anfrage abgelehnt oder ist abgestürzt."""
+    """The core rejected a request or crashed."""
 
     def __init__(self, code: str, message: str):
         super().__init__(f"{message} ({code})")
@@ -142,10 +145,10 @@ def run_core(
     path: Path | None = None,
     timeout: float | None = 120.0,
 ) -> dict:
-    """Schickt eine Anfrage an den Kern und gibt das Ergebnis zurück.
+    """Sends a request to the core and returns the result.
 
-    Das Protokoll steht in ``core/src/protocol.rs``: eine Anfrage als JSON auf
-    der Standardeingabe, eine Antwort als JSON auf der Standardausgabe.
+    The protocol is described in ``core/src/protocol.rs``: one request as JSON
+    on standard input, one response as JSON on standard output.
     """
     path = path or find_core()
     request = {"schema": SCHEMA, "command": command, **(payload or {})}
@@ -160,7 +163,7 @@ def run_core(
     )
     response = None
     for line in result.stdout.splitlines():
-        # Meldungen zum Stand vor der Antwort überspringen.
+        # Skip progress messages before the response.
         try:
             message = json.loads(line)
         except json.JSONDecodeError:
@@ -168,21 +171,21 @@ def run_core(
         if isinstance(message, dict) and "event" not in message:
             response = message
     if response is None:
-        detail = result.stderr.strip() or f"Rückgabewert {result.returncode}"
-        raise CoreError("no_response", f"Der Platzierungs-Kern hat nicht geantwortet: {detail}")
+        detail = result.stderr.strip() or _("exit code {code}").format(code=result.returncode)
+        raise CoreError("no_response", _("The placement core did not respond: {detail}").format(detail=detail))
     if not response.get("ok"):
         error = response.get("error") or {}
-        raise CoreError(error.get("code", "unknown"), error.get("message", "Unbekannter Fehler"))
+        raise CoreError(error.get("code", "unknown"), error.get("message", _("Unknown error")))
     return response["result"]
 
 
-#: Ab diesem Stand des Ablaufs (``protocol`` in ``--version``) kennt der Kern
-#: alles, was dieses Plugin von ihm verlangt.
+#: From this protocol level (``protocol`` in ``--version``) on, the core knows
+#: everything this plugin asks of it.
 REQUIRED_PROTOCOL = 1
 
 
 def require_protocol(path: Path | None = None, needed: int = REQUIRED_PROTOCOL) -> dict:
-    """Lehnt einen Kern ab, der älter ist als das Plugin (ARCH-009).
+    """Rejects a core that is older than the plugin (ARCH-009).
 
     @relation(ARCH-009, scope=function)
     """
@@ -190,16 +193,18 @@ def require_protocol(path: Path | None = None, needed: int = REQUIRED_PROTOCOL) 
     try:
         info = core_version(path)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        raise CoreError("no_response", f"Der Platzierungs-Kern nennt seine Version nicht: {error}") from error
+        raise CoreError(
+            "no_response", _("The placement core does not report its version: {error}").format(error=error)
+        ) from error
     protocol = info.get("protocol", 0)
     if not isinstance(protocol, int) or protocol < needed:
         raise CoreError(
             "incompatible_core",
-            f"Der Platzierungs-Kern {path} ist älter als das Plugin. Bitte das Plugin neu installieren.",
+            _("The placement core {path} is older than the plugin. Please reinstall the plugin.").format(path=path),
         )
     return info
 
 
 def ping(**kwargs) -> dict:
-    """Prüft, ob der Kern Anfragen beantwortet."""
+    """Checks whether the core answers requests."""
     return run_core("ping", **kwargs)

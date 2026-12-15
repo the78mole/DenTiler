@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Frage oder Idee
+  - name: Question or idea
     url: https://github.com/the78mole/DenTiler/discussions
-    about: Fragen zur Benutzung und Ideen, die noch nicht ausgereift sind, passen besser in eine Diskussion.
-  - name: Sicherheitslücke
+    about: Questions about usage and ideas that are not yet mature fit better into a discussion. English and German are both welcome.
+  - name: Security vulnerability
     url: https://github.com/the78mole/DenTiler/security/advisories/new
-    about: Bitte nicht öffentlich melden, sondern privat über GitHub.
+    about: Please do not report publicly, but privately via GitHub.

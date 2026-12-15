@@ -1,0 +1,370 @@
+[DOCUMENT]
+MID: 097ad8663c0b46d3bd286f689cdc7006
+TITLE: DenTiler: Architecture
+UID: DT-SYS-ARCH
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: ARCH-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[REQUIREMENT]
+MID: a57356bacb784e6182635ac436d191fa
+UID: ARCH-001
+STATUS: Agreed
+STAGE: Base
+TITLE: Connection via the IPC API
+STATEMENT: >>>
+The plugin must access the board through the KiCad IPC API with the Python package ``kicad-python``.
+<<<
+RATIONALE: >>>
+The SWIG interface ``pcbnew`` is deprecated and will be removed with KiCad 11.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-001 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Anbindung über die IPC-API
+
+Aussage: Das Plugin muss über die IPC-API von KiCad mit dem Python-Paket ``kicad-python`` auf die Platine zugreifen.
+
+Begründung: Die SWIG-Schnittstelle ``pcbnew`` ist veraltet und entfällt mit KiCad 11.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-001).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 5e79f39adf24471eb81014c3ebec00f8
+UID: ARCH-002
+STATUS: Agreed
+STAGE: Base
+TITLE: Plugin in Python
+STATEMENT: >>>
+The part of the plugin that talks to KiCad and shows the user interface must be written in Python.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-002 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Plugin in Python
+
+Aussage: Der Teil des Plugins, der mit KiCad spricht und die Bedienoberfläche zeigt, muss in Python geschrieben sein.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-002).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 16dc7bb3ac7c4d7db20ca90fc205ffa3
+UID: ARCH-003
+STATUS: Agreed
+STAGE: Base
+TITLE: Placement core in Rust
+STATEMENT: >>>
+The plugin must compute the placement of the footprints in a placement core written in Rust.
+<<<
+RATIONALE: >>>
+Placement is as compute-intensive as path finding. Rust offers the speed needed for it.
+<<<
+COMMENT: >>>
+[Claude] Merged from DiggerRouter ARCH-003 and ARCH-013 on 14.12.2026. ARCH-013 planned placement as a module in the routing core of DiggerRouter. DenTiler is a repository of its own with a core of its own. Open: Should DenTiler and DiggerRouter share the board model as a common Rust library so that DenTiler can estimate routability with the path finder?
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Platzierungs-Kern in Rust
+
+Aussage: Das Plugin muss die Platzierung der Bauteile in einem Platzierungs-Kern berechnen, der in Rust geschrieben ist.
+
+Begründung: Die Platzierung ist rechenintensiv wie die Wegsuche. Rust bietet dafür die nötige Geschwindigkeit.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter ARCH-003 und ARCH-013 zusammengeführt. ARCH-013 sah die Platzierung als Modul im Routing-Kern von DiggerRouter vor. DenTiler ist ein eigenes Repository mit eigenem Kern. Offen: Sollen DenTiler und DiggerRouter das Modell der Platine als gemeinsame Rust-Bibliothek teilen, damit DenTiler die Routbarkeit mit der Wegsuche schätzen kann?
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 95431a0bea1041bc99b88e797cbd4d87
+UID: ARCH-004
+STATUS: Agreed
+STAGE: Base
+TITLE: Separate process stays invisible
+STATEMENT: >>>
+The plugin must be startable from within KiCad without the user having to start another program by hand or seeing a console window.
+<<<
+RATIONALE: >>>
+IPC API plugins technically run as a separate process. The user should not notice this.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-005 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Eigener Prozess bleibt unsichtbar
+
+Aussage: Das Plugin muss sich aus KiCad heraus starten lassen, ohne dass der Nutzer ein weiteres Programm von Hand starten muss oder ein Konsolenfenster sieht.
+
+Begründung: Plugins der IPC-API laufen technisch als eigener Prozess. Der Nutzer soll davon nichts merken.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-005).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+- TYPE: Parent
+  VALUE: UR-009
+
+[REQUIREMENT]
+MID: aca5b242b7d24fa082bf948a33e46bbb
+UID: ARCH-005
+STATUS: Agreed
+STAGE: Base
+TITLE: Target version KiCad 10
+STATEMENT: >>>
+The plugin must work with KiCad 10. The implementation must target KiCad 10.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-006 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Zielversion KiCad 10
+
+Aussage: Das Plugin muss mit KiCad 10 arbeiten. Die Implementierung muss gegen KiCad 10 erfolgen.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-006).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: bc40ced8dd4f4758a798c7a7a684e3b3
+UID: ARCH-006
+STATUS: Agreed
+STAGE: Base
+TITLE: Support for KiCad 9
+STATEMENT: >>>
+The plugin must also work with KiCad 9, provided the limitations and differences of KiCad 9 increase the code by at most 10 %. The adaptations for KiCad 9 follow after the implementation for KiCad 10. Before KiCad 10.0.1, KiCad does not show the output of an action. The plugin must then show it in a window.
+<<<
+RATIONALE: >>>
+The IPC API exists since KiCad 9.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-007 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Unterstützung von KiCad 9
+
+Aussage: Das Plugin muss auch mit KiCad 9 arbeiten, sofern die Einschränkungen und Abweichungen von KiCad 9 den Code um höchstens 10 % vergrößern. Die Anpassungen für KiCad 9 erfolgen nach der Umsetzung für KiCad 10. Vor KiCad 10.0.1 zeigt KiCad die Ausgabe einer Aktion nicht. Das Plugin muss sie dann in einem Fenster zeigen.
+
+Begründung: Die IPC-API gibt es seit KiCad 9.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-007).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 9562cf7e1407479291768713398cee91
+UID: ARCH-007
+STATUS: Agreed
+STAGE: Base
+TITLE: Placement core as a standalone program
+STATEMENT: >>>
+The placement core must be a standalone program that does not know KiCad. The plugin must pass it the board and the task as JSON and get the result back as JSON.
+<<<
+RATIONALE: >>>
+This way the core can be built and tested without KiCad. The KiCad Plugin Manager only knows the operating system and no processor architecture, so the core is not a Python module that would have to match the Python version.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-014 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Platzierungs-Kern als eigenständiges Programm
+
+Aussage: Der Platzierungs-Kern muss ein eigenständiges Programm sein, das KiCad nicht kennt. Das Plugin muss ihm die Platine und die Aufgabe als JSON übergeben und das Ergebnis als JSON zurückbekommen.
+
+Begründung: Der Kern lässt sich so ohne KiCad bauen und testen. Der Plugin-Manager von KiCad kennt nur das Betriebssystem und keine Prozessorarchitektur, deshalb ist der Kern kein Python-Modul, das zur Python-Version passen müsste.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-014).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 6b71fad4b83a45f1a8af7742e38dc6ad
+UID: ARCH-008
+STATUS: Agreed
+STAGE: Base
+TITLE: Placement core for the running platform
+STATEMENT: >>>
+The plugin must contain the placement core for Linux (x86_64 and aarch64), Windows (x86_64) and macOS (Intel and Apple Silicon) and choose the core of the running platform at start. If this core is missing, the plugin must report for which platform it found none.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-015 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Platzierungs-Kern für die laufende Plattform
+
+Aussage: Das Plugin muss den Platzierungs-Kern für Linux (x86_64 und aarch64), Windows (x86_64) und macOS (Intel und Apple Silicon) enthalten und beim Start den Kern der laufenden Plattform wählen. Fehlt dieser Kern, muss das Plugin melden, für welche Plattform es keinen gefunden hat.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-015).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-013
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: 09621bcb8ef146849ff8e8ba0c8d3f31
+UID: ARCH-009
+STATUS: Agreed
+STAGE: Base
+TITLE: Plugin and placement core match
+STATEMENT: >>>
+Before placing, the plugin must check whether the placement core knows the protocol level the plugin needs. It must reject an older core with a message that asks the user to reinstall the plugin.
+<<<
+RATIONALE: >>>
+An older core would silently ignore newer settings.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-016 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Plugin und Platzierungs-Kern passen zusammen
+
+Aussage: Das Plugin muss vor dem Platzieren prüfen, ob der Platzierungs-Kern den Stand des Ablaufs kennt, den das Plugin braucht. Einen älteren Kern muss es mit einer Meldung ablehnen, die zur neuen Installation des Plugins auffordert.
+
+Begründung: Ein älterer Kern würde neuere Einstellungen stillschweigend übergehen.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-016).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: dab4a80cccd043128bbce21eddb0c446
+UID: ARCH-010
+STATUS: Agreed
+STAGE: Base
+TITLE: Windows with wxPython
+STATEMENT: >>>
+The windows of the plugin must use wxPython.
+<<<
+RATIONALE: >>>
+This way the windows look like those of KiCad and those of DiggerRouter.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-017 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Fenster mit wxPython
+
+Aussage: Die Fenster des Plugins müssen wxPython verwenden.
+
+Begründung: Die Fenster sehen damit aus wie die von KiCad und wie die von DiggerRouter.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-017).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: de651bab7b2e4d11a2e6108add89e07e
+UID: ARCH-011
+STATUS: Agreed
+STAGE: Base
+TITLE: Notice when wxPython is missing
+STATEMENT: >>>
+If wxPython cannot be loaded, the plugin must report instead of a window which Python it uses, which error occurred and how the user fixes it. On Linux the message must name the wxPython of the distribution.
+<<<
+RATIONALE: >>>
+For Linux there is no ready-made wxPython package on PyPI. There the plugin uses the wxPython of the distribution, which is only visible if KiCad uses the Python of the distribution.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (ARCH-018 there).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Hinweis bei fehlendem wxPython
+
+Aussage: Lässt sich wxPython nicht laden, muss das Plugin statt eines Fensters melden, welches Python es verwendet, welcher Fehler aufgetreten ist und wie der Nutzer ihn behebt. Unter Linux muss die Meldung das wxPython der Distribution nennen.
+
+Begründung: Für Linux gibt es wxPython nicht als fertiges Paket auf PyPI. Das Plugin nutzt dort das wxPython der Distribution, das nur sichtbar ist, wenn KiCad das Python der Distribution verwendet.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort ARCH-018).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-011
+
+[REQUIREMENT]
+MID: bf28b91795cb409a94481880cf8bdb52
+UID: ARCH-012
+STATUS: Implemented
+STAGE: Base
+TITLE: Choosing the language of the user interface
+STATEMENT: >>>
+The plugin must show all texts meant for the user (windows, messages and the output of its actions) in English or German. It must choose the language in this order:
+
+1. the environment variable ``DENTILER_LANGUAGE``,
+2. the entry ``language`` in the user's DenTiler settings file ``dentiler.json`` in the KiCad configuration directory,
+3. the language set in KiCad (``system.language`` in ``kicad_common.json``),
+4. the language of the operating system if KiCad uses its default language.
+
+The values ``auto`` or an empty value skip a step. If the chosen language has no translation, the plugin must use English. The source code must contain the English texts; translations must live in catalogs next to the code, so that a further language needs no change to the code.
+<<<
+RATIONALE: >>>
+The plugin runs as a separate process and does not inherit the language of KiCad. It therefore reads the KiCad setting itself. The environment variable and the settings file let the user switch the language without changing KiCad.
+<<<
+COMMENT: >>>
+[Claude] Added on 15.12.2026. Open: Once the plugin has a settings window, it should offer the choice of language there and write it to ``dentiler.json``.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Sprache der Bedienoberfläche wählen
+
+Aussage: Das Plugin muss alle Texte für den Nutzer (Fenster, Meldungen und die Ausgabe seiner Aktionen) auf Englisch oder Deutsch zeigen. Die Sprache muss es in dieser Reihenfolge wählen: 1. die Umgebungsvariable ``DENTILER_LANGUAGE``, 2. der Eintrag ``language`` in der DenTiler-Einstellungsdatei ``dentiler.json`` des Nutzers im Konfigurationsverzeichnis von KiCad, 3. die in KiCad eingestellte Sprache (``system.language`` in ``kicad_common.json``), 4. die Sprache des Betriebssystems, wenn KiCad seine Voreinstellung nutzt. Der Wert ``auto`` oder ein leerer Wert überspringt eine Stufe. Gibt es für die gewählte Sprache keine Übersetzung, muss das Plugin Englisch verwenden. Der Quelltext muss die englischen Texte enthalten; Übersetzungen müssen in Katalogen neben dem Code liegen, damit eine weitere Sprache keine Änderung am Code braucht.
+
+Begründung: Das Plugin läuft als eigener Prozess und erbt die Sprache von KiCad nicht. Es liest deshalb die Einstellung von KiCad selbst. Mit der Umgebungsvariablen und der Einstellungsdatei schaltet der Nutzer die Sprache um, ohne KiCad zu ändern.
+
+Kommentar: [Claude] Am 15.12.2026 ergänzt. Offen: Sobald das Plugin ein Einstellungsfenster hat, soll es die Sprache dort anbieten und in ``dentiler.json`` schreiben.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-016

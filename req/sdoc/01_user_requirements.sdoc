@@ -1,0 +1,508 @@
+[DOCUMENT]
+MID: 0ea06b0e20b04ea29ca5fd7040172f3f
+TITLE: DenTiler: User requirements
+UID: DT-NUTZER
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: UR-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[[SECTION]]
+MID: 6778d12d29fa40f39bcf750d2e16633c
+TITLE: Introduction
+
+[TEXT]
+MID: b2b5efd2c906438db77f033799c46276
+STATEMENT: >>>
+DenTiler is a plugin for KiCad. It places footprints directly in the
+PCB editor: the selected footprints, all footprints not yet placed, or all
+footprints of the board. DenTiler complements the autorouter DiggerRouter
+and the MCP server KopperDigger.
+
+This document describes what the user wants to achieve with the plugin. The
+system requirements derive the behaviour of the plugin from it. There is one
+document per topic:
+
+- [LINK: DT-SYS-ARCH]
+- [LINK: DT-SYS-PCB]
+- [LINK: DT-SYS-PLA]
+- [LINK: DT-SYS-BER]
+- [LINK: DT-SYS-VOR]
+
+The first draft of the placement requirements comes from DiggerRouter
+(pull request the78mole/DiggerRouter#42). The user requirements UR-001 to
+UR-008 were called UR-024 to UR-031 there.
+
+The requirements are written in English. Each requirement keeps its original
+German wording in a comment starting with ``[DE]``.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Text: DenTiler ist ein Plugin für KiCad. Es platziert Bauteile direkt im
+PCB-Editor: die ausgewählten Bauteile, alle noch nicht platzierten Bauteile
+oder alle Bauteile der Platine. DenTiler ergänzt den Autorouter DiggerRouter
+und den MCP-Server KopperDigger.
+
+Dieses Dokument beschreibt, was der Nutzer mit dem Plugin erreichen will. Die
+Systemanforderungen leiten daraus das Verhalten des Plugins ab. Sie stehen in
+einem Dokument je Themengebiet:
+
+- [LINK: DT-SYS-ARCH]
+- [LINK: DT-SYS-PCB]
+- [LINK: DT-SYS-PLA]
+- [LINK: DT-SYS-BER]
+- [LINK: DT-SYS-VOR]
+
+Der erste Entwurf der Anforderungen an die Platzierung stammt aus DiggerRouter
+(Pull Request the78mole/DiggerRouter#42). Die Nutzeranforderungen UR-001 bis
+UR-008 hießen dort UR-024 bis UR-031.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: e30669ed4d704a58a7e473dbe923bcef
+TITLE: Placing footprints
+
+[REQUIREMENT]
+MID: 16afa4767a384901aecd0ae341c01692
+UID: UR-001
+STATUS: Agreed
+STAGE: Base
+TITLE: Placing without switching tools
+STATEMENT: >>>
+The user must be able to have the plugin place footprints on the board without leaving KiCad and without exporting or importing the board.
+<<<
+RATIONALE: >>>
+Placement determines how well a board can be routed. The user wants to place (DenTiler) and route (DiggerRouter) in the same tool and switch between the two.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-024 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Platzieren ohne Werkzeugwechsel
+
+Aussage: Der Nutzer muss Bauteile vom Plugin auf der Platine platzieren lassen können, ohne KiCad zu verlassen und ohne die Platine zu exportieren oder zu importieren.
+
+Begründung: Die Platzierung bestimmt, wie gut sich eine Platine routen lässt. Der Nutzer soll Platzieren (DenTiler) und Routen (DiggerRouter) im selben Werkzeug ausführen und zwischen beiden wechseln können.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-024) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 8bc37cd6535f4a859f9608d66793c222
+UID: UR-002
+STATUS: Agreed
+STAGE: Base
+TITLE: Choosing the placement scope
+STATEMENT: >>>
+The user must be able to choose whether the plugin places the selected footprints, all footprints not yet placed, or all footprints of the board.
+<<<
+RATIONALE: >>>
+After a change in the schematic, single footprints are added. The user then wants only these placed and the rest of the board kept.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-025 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Umfang der Platzierung wählen
+
+Aussage: Der Nutzer muss wählen können, ob das Plugin die ausgewählten Bauteile, alle noch nicht platzierten Bauteile oder alle Bauteile der Platine platziert.
+
+Begründung: Nach einer Änderung im Schaltplan kommen einzelne Bauteile hinzu. Der Nutzer will dann nur diese platzieren lassen und den Rest der Platine behalten.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-025) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 6324ef4b97b34b028bd45e1a3472855e
+UID: UR-003
+STATUS: Agreed
+STAGE: Base
+TITLE: Protecting the existing placement
+STATEMENT: >>>
+The user must be able to rely on the placement not moving locked footprints or footprints outside the chosen scope.
+<<<
+RATIONALE: >>>
+Connectors, mounting holes and controls have a fixed position given by the enclosure. The user places them by hand and locks them.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-026 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Vorhandene Platzierung schützen
+
+Aussage: Der Nutzer muss sich darauf verlassen können, dass die Platzierung gesperrte Bauteile und Bauteile außerhalb des gewählten Umfangs nicht bewegt.
+
+Begründung: Stecker, Befestigungslöcher und Bedienelemente haben eine feste Position, die das Gehäuse vorgibt. Der Nutzer setzt sie von Hand und sperrt sie.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-026) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 6a245d83205448d59ec24b96dac634bc
+UID: UR-004
+STATUS: Agreed
+STAGE: Base
+TITLE: Rule-compliant placement
+STATEMENT: >>>
+The user must be able to rely on footprints placed by the plugin lying inside the board, not overlapping and complying with the design rules of the board.
+<<<
+RATIONALE: >>>
+A placement with DRC errors has to be reworked by hand.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-027 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Regelkonforme Platzierung
+
+Aussage: Der Nutzer muss sich darauf verlassen können, dass vom Plugin platzierte Bauteile innerhalb der Platine liegen, sich nicht überlappen und die Design Rules der Platine einhalten.
+
+Begründung: Eine Platzierung mit DRC-Fehlern muss der Nutzer von Hand nacharbeiten.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-027) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 2559c7d2711f4d7c8b9a6c248e776b32
+UID: UR-005
+STATUS: Agreed
+STAGE: Base
+TITLE: Routable placement
+STATEMENT: >>>
+The user must get a placement that routes well: short connections, few crossings and enough room for the tracks.
+<<<
+RATIONALE: >>>
+The value of a placement only shows during routing. Dense packing that ignores the nets routes badly or not at all.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-028 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Routbare Platzierung
+
+Aussage: Der Nutzer muss eine Platzierung erhalten, die sich gut routen lässt: kurze Verbindungen, wenige Kreuzungen und genug Platz für die Leiterbahnen.
+
+Begründung: Der Nutzen der Platzierung zeigt sich erst im Routing. Eine dichte Packung ohne Rücksicht auf die Netze lässt sich schlecht oder gar nicht routen.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-028) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: b4cf3da004cd40ff89b2d6b0cea6aa93
+UID: UR-006
+STATUS: Agreed
+STAGE: Base
+TITLE: Related footprints stay together
+STATEMENT: >>>
+The user must be able to rely on the plugin placing footprints that belong together in the schematic close to each other on the board. A decoupling capacitor must be close to the supply pin it decouples.
+<<<
+RATIONALE: >>>
+A placement that only minimises wire length spreads the footprints of a functional group across the board. The user can no longer find them, and circuit parts such as decoupling capacitors lose their effect.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-029 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Zusammengehörige Bauteile beieinander
+
+Aussage: Der Nutzer muss sich darauf verlassen können, dass das Plugin Bauteile, die im Schaltplan zusammengehören, auch auf der Platine beieinander platziert. Ein Stützkondensator muss nahe am Versorgungspin liegen, den er stützt.
+
+Begründung: Eine Platzierung, die nur die Leitungslänge minimiert, verteilt die Bauteile einer Funktionsgruppe über die Platine. Der Nutzer findet sie dann nicht wieder, und Schaltungsteile wie Stützkondensatoren verlieren ihre Wirkung.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-029) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 68e478bef2bd4eb9ba3cd183629e5080
+UID: UR-007
+STATUS: Agreed
+STAGE: Base
+TITLE: Constraints for the placement
+STATEMENT: >>>
+The user must be able to give the placement constraints: the area of the board, the assembly side, the grid, the allowed rotations and the maximum component height per area and side.
+<<<
+RATIONALE: >>>
+Manufacturing and the enclosure restrict where and how footprints may lie. Single-sided assembly, for example, is cheaper.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-030 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Vorgaben für die Platzierung
+
+Aussage: Der Nutzer muss der Platzierung Vorgaben machen können: den Bereich der Platine, die Bestückungsseite, das Raster, die erlaubten Drehungen und die größte Bauteilhöhe je Bereich und Seite.
+
+Begründung: Die Fertigung und das Gehäuse schränken ein, wo und wie Bauteile liegen dürfen. Einseitige Bestückung ist zum Beispiel günstiger.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-030) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: b670ca90f15346ed8da2cd16b9cb7dd4
+UID: UR-008
+STATUS: Agreed
+STAGE: Base
+TITLE: Judging the quality of a placement
+STATEMENT: >>>
+The user must be able to compare the result of a placement with the state before.
+<<<
+RATIONALE: >>>
+The user uses this to decide whether to keep the placement or undo it.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-031 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Güte der Platzierung beurteilen
+
+Aussage: Der Nutzer muss das Ergebnis einer Platzierung mit dem Stand davor vergleichen können.
+
+Begründung: Der Nutzer entscheidet damit, ob er die Platzierung übernimmt oder rückgängig macht.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-031) und auf die Platzierung angepasst.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 38388ca3915a4b78b3deb097445c6298
+TITLE: Operation
+
+[REQUIREMENT]
+MID: 3b71940663344fc5947ffd5c1261a908
+UID: UR-009
+STATUS: Agreed
+STAGE: Base
+TITLE: Keep working in parallel
+STATEMENT: >>>
+The user must be able to keep working in the PCB editor while the plugin is working or a window of the plugin is open.
+<<<
+RATIONALE: >>>
+The user knows this behaviour from the DRC window in KiCad.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-008 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Parallel weiterarbeiten
+
+Aussage: Der Nutzer muss im PCB-Editor weiterarbeiten können, während das Plugin arbeitet oder ein Fenster des Plugins offen ist.
+
+Begründung: Der Nutzer kennt dieses Verhalten vom DRC-Fenster in KiCad.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-008) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 4291a01890e9464f8bdbcf9cff19f3fe
+UID: UR-010
+STATUS: Agreed
+STAGE: Base
+TITLE: Undoing actions
+STATEMENT: >>>
+The user must be able to undo every action of the plugin in the PCB editor.
+<<<
+RATIONALE: >>>
+A placement moves many footprints at once. It could not be reverted by hand.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-010 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Aktionen rückgängig machen
+
+Aussage: Der Nutzer muss jede Aktion des Plugins im PCB-Editor rückgängig machen können.
+
+Begründung: Eine Platzierung bewegt viele Bauteile auf einmal. Von Hand ließe sie sich nicht zurücknehmen.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-010) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 3cc373b78f7944a5982731b93fd8e924
+UID: UR-011
+STATUS: Agreed
+STAGE: Base
+TITLE: Feedback on problems
+STATEMENT: >>>
+The user must learn when the plugin could not carry out an action or only partly.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-011 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Rückmeldung bei Problemen
+
+Aussage: Der Nutzer muss erfahren, wenn das Plugin eine Aktion nicht oder nur teilweise ausführen konnte.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-011) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: 9cae56682aa2416e9c69a26d0d832047
+UID: UR-012
+STATUS: Agreed
+STAGE: Base
+TITLE: Comparable result
+STATEMENT: >>>
+With the same board and the same settings, the user must get a placement of comparable quality.
+<<<
+RATIONALE: >>>
+Only then can the user judge the effect of a changed setting. The same placement is not required, so that methods with a random component remain possible, such as simulated annealing or evolutionary algorithms.
+<<<
+COMMENT: >>>
+[Claude] Derived from DiggerRouter UR-018 on 14.12.2026. Answers the open question on PLA-037 from the handover document with a user requirement of its own.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Vergleichbares Ergebnis
+
+Aussage: Der Nutzer muss bei gleicher Platine und gleichen Einstellungen eine Platzierung vergleichbarer Güte erhalten.
+
+Begründung: Nur so kann der Nutzer die Wirkung einer geänderten Einstellung beurteilen. Dieselbe Platzierung ist nicht gefordert, damit Verfahren mit Zufallsanteil möglich bleiben, etwa Simulated Annealing oder evolutionäre Algorithmen.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter UR-018 abgeleitet. Beantwortet die offene Frage an PLA-037 aus dem Übergabedokument mit einer eigenen Nutzeranforderung.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 3cff3bbdc32641c8afbfdefac1418840
+TITLE: Installation, settings and project status
+
+[REQUIREMENT]
+MID: 8105bf12eba34f9f828da6a9f3bde55e
+UID: UR-013
+STATUS: Agreed
+STAGE: Base
+TITLE: Installation via the Plugin Manager
+STATEMENT: >>>
+The user must be able to install and update the plugin via the Plugin and Content Manager of KiCad without copying files by hand. The plugin must be listed in the shared repository of the plugins by the78mole.
+<<<
+RATIONALE: >>>
+The user adds one repository and is offered DenTiler, DiggerRouter and KopperDigger together.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-032 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Installation über den Plugin-Manager
+
+Aussage: Der Nutzer muss das Plugin über den Plugin- und Content-Manager von KiCad installieren und aktualisieren können, ohne Dateien von Hand zu kopieren. Das Plugin muss im gemeinsamen Repository der Plugins von the78mole stehen.
+
+Begründung: Der Nutzer trägt ein Repository ein und bekommt DenTiler, DiggerRouter und KopperDigger zusammen angeboten.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-032) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: a6370a1e87174c69b20a1bae407c55d0
+UID: UR-014
+STATUS: Agreed
+STAGE: Base
+TITLE: Settings stay with the project
+STATEMENT: >>>
+The user must make the placement settings only once per project. When the project is opened again, they must apply again.
+<<<
+RATIONALE: >>>
+Assembly side, grid and keep-out areas belong to the board and not to the computer.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-033 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Einstellungen bleiben beim Projekt
+
+Aussage: Der Nutzer muss seine Einstellungen für das Platzieren nur einmal je Projekt vornehmen. Öffnet er das Projekt erneut, müssen sie wieder gelten.
+
+Begründung: Bestückungsseite, Raster und gesperrte Bereiche hängen an der Platine und nicht am Rechner.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-033) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: ba6a5252f13e402cb9f4241b9fdf7ab0
+UID: UR-015
+STATUS: Agreed
+STAGE: Base
+TITLE: Viewing the project status
+STATEMENT: >>>
+The user must be able to see on a web page how far the requirements are implemented and what the automated tests show.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DiggerRouter on 14.12.2026 (UR-034 there) and adapted to placement.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Stand des Projekts einsehen
+
+Aussage: Der Nutzer muss auf einer Seite im Netz sehen können, wie weit die Anforderungen umgesetzt sind und was die automatischen Tests ergeben.
+
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter übernommen (dort UR-034) und auf die Platzierung angepasst.
+<<<
+
+[REQUIREMENT]
+MID: ee98f74306d34b41b28362285cba9df5
+UID: UR-016
+STATUS: Agreed
+STAGE: Base
+TITLE: Plugin in the user's language
+STATEMENT: >>>
+The user must be able to use the plugin in English or German. Without any action by the user, the plugin must speak the language the user has chosen for KiCad, or the language of the operating system if KiCad uses its default. The user must be able to switch the language of the plugin independently of KiCad.
+<<<
+RATIONALE: >>>
+English is the primary language of the project so that users worldwide can use the plugin. A German user who runs KiCad in German expects German texts from the plugin as well.
+<<<
+COMMENT: >>>
+[Claude] Added on 15.12.2026 at the user's request together with the switch to English as the primary language.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Plugin in der Sprache des Nutzers
+
+Aussage: Der Nutzer muss das Plugin auf Englisch oder Deutsch bedienen können. Ohne Zutun des Nutzers muss das Plugin die Sprache sprechen, die der Nutzer für KiCad gewählt hat, oder die Sprache des Betriebssystems, wenn KiCad seine Voreinstellung nutzt. Der Nutzer muss die Sprache des Plugins unabhängig von KiCad umschalten können.
+
+Begründung: Englisch ist die Hauptsprache des Projekts, damit Nutzer weltweit das Plugin verwenden können. Ein deutscher Nutzer, der KiCad auf Deutsch betreibt, erwartet auch vom Plugin deutsche Texte.
+
+Kommentar: [Claude] Am 15.12.2026 auf Wunsch des Nutzers zusammen mit der Umstellung auf Englisch als Hauptsprache ergänzt.
+<<<
+
+[[/SECTION]]

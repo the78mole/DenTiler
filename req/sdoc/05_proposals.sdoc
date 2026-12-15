@@ -1,0 +1,25 @@
+[DOCUMENT]
+MID: aec83d7c1dc642e9bebaa4476a2ac181
+TITLE: DenTiler: Proposals
+UID: DT-SYS-VOR
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: VOR-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @dentiler
+
+[TEXT]
+MID: 4260a71d513445629e0e432c8eeb3b84
+STATEMENT: >>>
+Proposals that are not yet assigned to a topic document. A confirmed proposal moves to the document of its topic with a new UID. Currently empty.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Text: Vorschläge, die noch keinem Themendokument zugeordnet sind. Ein bestätigter Vorschlag wandert mit neuer UID in das Dokument seines Themengebiets. Derzeit leer.
+<<<
