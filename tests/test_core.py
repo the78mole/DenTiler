@@ -112,3 +112,35 @@ def test_info_speaks_german(built_core):
     assert dentiler_info.report(lines.append) == 0
     assert any(line.startswith("Platzierungs-Kern: ") for line in lines)
     assert "Sprache: de" in lines
+
+
+def test_override_must_be_an_executable_core(tmp_path, monkeypatch):
+    """Only an executable file named dentiler-core is started (ARCH-008).
+
+    @relation(ARCH-008, scope=function)
+    """
+    other = tmp_path / ("sh.exe" if os.name == "nt" else "sh")
+    other.write_text("#!/bin/sh\n")
+    other.chmod(0o755)
+    monkeypatch.setenv(core.ENV_OVERRIDE, str(other))
+    with pytest.raises(core.CoreNotFoundError, match="must be named"):
+        core.find_core()
+
+    folder = tmp_path / core.executable_name()
+    folder.mkdir()
+    monkeypatch.setenv(core.ENV_OVERRIDE, str(folder))
+    with pytest.raises(core.CoreNotFoundError, match="does not point to a file"):
+        core.find_core()
+
+    with pytest.raises(core.CoreNotFoundError, match="not a file"):
+        core.run_core("ping", path=tmp_path / "missing" / core.executable_name())
+
+    if os.name != "nt":
+        named = tmp_path / "bin" / core.executable_name()
+        named.parent.mkdir()
+        named.write_text("#!/bin/sh\n")
+        named.chmod(0o644)
+        with pytest.raises(core.CoreNotFoundError, match="not executable"):
+            core.check_core_path(named)
+        named.chmod(0o755)
+        assert core.check_core_path(named) == named.resolve()

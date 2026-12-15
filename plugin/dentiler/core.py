@@ -75,7 +75,7 @@ def find_core(bin_dir: Path | None = None) -> Path:
         path = Path(override)
         if not path.is_file():
             raise CoreNotFoundError(_("{variable} does not point to a file: {path}").format(variable=ENV_OVERRIDE, path=path))
-        return path
+        return check_core_path(path)
 
     bin_dir = bin_dir or BIN_DIR
     path = bin_dir / platform_tag() / executable_name()
@@ -91,7 +91,29 @@ def find_core(bin_dir: Path | None = None) -> Path:
             )
         )
     _ensure_executable(path)
-    return path
+    return check_core_path(path)
+
+
+def check_core_path(path: Path) -> Path:
+    """Absolute path of a placement core, after checking that it is one.
+
+    The core is started without a shell and with fixed arguments, so only the
+    program itself is variable. This check makes sure it is an existing,
+    executable file named ``dentiler-core`` (``dentiler-core.exe`` on
+    Windows), also when ``DENTILER_CORE`` points elsewhere.
+
+    @relation(ARCH-008, scope=function)
+    """
+    resolved = Path(path).resolve()
+    if not resolved.is_file():
+        raise CoreNotFoundError(_("The placement core is not a file: {path}").format(path=resolved))
+    if resolved.name.lower() != executable_name():
+        raise CoreNotFoundError(
+            _("The placement core must be named {name}: {path}").format(name=executable_name(), path=resolved)
+        )
+    if os.name != "nt" and not os.access(resolved, os.X_OK):
+        raise CoreNotFoundError(_("The placement core is not executable: {path}").format(path=resolved))
+    return resolved
 
 
 def _ensure_executable(path: Path) -> None:
@@ -117,8 +139,10 @@ def _popen_kwargs() -> dict:
 
 def core_version(path: Path | None = None, timeout: float = 10.0) -> dict:
     """Asks the core for its version."""
-    path = path or find_core()
-    result = subprocess.run(
+    path = check_core_path(path) if path else find_core()
+    # No shell, fixed arguments, and the program is checked by
+    # check_core_path(), so nothing can be injected here.
+    result = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         [str(path), "--version"],
         capture_output=True,
         text=True,
@@ -150,9 +174,11 @@ def run_core(
     The protocol is described in ``core/src/protocol.rs``: one request as JSON
     on standard input, one response as JSON on standard output.
     """
-    path = path or find_core()
+    path = check_core_path(path) if path else find_core()
     request = {"schema": SCHEMA, "command": command, **(payload or {})}
-    result = subprocess.run(
+    # No shell, fixed arguments, the request goes through standard input, and
+    # the program is checked by check_core_path(), so nothing can be injected.
+    result = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         [str(path), "run"],
         input=json.dumps(request, separators=(",", ":")),
         capture_output=True,
