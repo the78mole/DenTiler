@@ -396,14 +396,14 @@ RELATIONS:
 [REQUIREMENT]
 MID: c3f6f8872f5f4491bf1cd8bd5654f59c
 UID: PLA-032
-STATUS: Abgestimmt
+STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Platz für Leiterbahnen
 STATEMENT: >>>
-Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen. In der Regel genügt eine Schätzung. Ist die Reserve knapp, muss das Plugin die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter für die beteiligten Netze prüfen. Versorgungs- und Massenetze darf es dabei auslassen.
+Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen. In der Regel genügt eine Schätzung. Ist die Reserve knapp, muss das Plugin die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter für die beteiligten Netze prüfen. Versorgungs- und Massenetze darf es dabei auslassen. Ist DiggerRouter nicht installiert oder passt sein Routing-Kern nicht zur erwarteten Protokollversion, muss das Plugin ohne Probelauf platzieren und knappe Stellen mit einer größeren Reserve schätzen. Es muss im Ergebnis melden, dass der Probelauf entfallen ist, und darf deshalb nicht abbrechen.
 <<<
-COMMENT: >>>
-[the78mole] Es wäre noch festzulegen, was passiert, wenn DiggerRouter nicht installiert ist.
+RATIONALE: >>>
+DenTiler muss auch ohne DiggerRouter nutzbar sein. Der Hinweis zeigt dem Nutzer, warum die Platzierung lockerer ausfällt, und dass er sie mit DiggerRouter verbessern kann.
 <<<
 RELATIONS:
 - TYPE: Parent
