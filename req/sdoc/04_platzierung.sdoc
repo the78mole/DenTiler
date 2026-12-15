@@ -147,7 +147,7 @@ TITLE: Regeln
 [REQUIREMENT]
 MID: caef975cc1ef41bea6c42ff416a42ac2
 UID: PLA-010
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Später
 TITLE: Innerhalb der Platinenkontur
 STATEMENT: >>>
@@ -208,7 +208,7 @@ TITLE: Vorgaben
 [REQUIREMENT]
 MID: d0717883d66c4912ab3019ac7bfe8c41
 UID: PLA-020
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bereich der Platzierung
 STATEMENT: >>>
@@ -285,7 +285,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 3869a0696ce54c738954eaecb77a6b76
 UID: PLA-025
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Höhenbereiche
 STATEMENT: >>>
@@ -306,7 +306,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: a63745340a31467aaaf57be8ed2bd793
 UID: PLA-026
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Höhe der Bauteile
 STATEMENT: >>>
@@ -345,7 +345,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: c8f9e931469f480cb534a32dc500e90d
 UID: PLA-028
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Später
 TITLE: Weitere Quellen für den Bereich
 STATEMENT: >>>
@@ -367,7 +367,7 @@ TITLE: Güte
 [REQUIREMENT]
 MID: 7d7b4426866047ada3840e3ef3b6a70d
 UID: PLA-030
-STATUS: Abgestimmt
+STATUS: Vorschlag
 AUSBAUSTUFE: Basis
 TITLE: Kurze Verbindungen
 STATEMENT: >>>
@@ -396,11 +396,14 @@ RELATIONS:
 [REQUIREMENT]
 MID: c3f6f8872f5f4491bf1cd8bd5654f59c
 UID: PLA-032
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platz für Leiterbahnen
 STATEMENT: >>>
 Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen. In der Regel genügt eine Schätzung. Ist die Reserve knapp, muss das Plugin die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter für die beteiligten Netze prüfen. Versorgungs- und Massenetze darf es dabei auslassen.
+<<<
+COMMENT: >>>
+[the78mole] Es wäre noch festzulegen, was passiert, wenn DiggerRouter nicht installiert ist.
 <<<
 RELATIONS:
 - TYPE: Parent

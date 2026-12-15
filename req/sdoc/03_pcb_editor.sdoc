@@ -74,7 +74,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 8fde0920f0984f89835fd0f17b9106f1
 UID: PCB-004
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bauteil von Hand setzen
 STATEMENT: >>>
@@ -95,7 +95,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f1fe614bef5f43d498de9c6e8053af5e
 UID: PCB-005
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: KiCad 11
 TITLE: Knopf im Schaltplan-Editor
 STATEMENT: >>>
