@@ -102,6 +102,24 @@ RELATIONS:
 - TYPE: Parent
   VALUE: UR-003
 
+[REQUIREMENT]
+MID: e09fe7e4bbed49bb97850582b2f273d4
+UID: PLA-006
+STATUS: Vorschlag
+AUSBAUSTUFE: Basis
+TITLE: Platzierte Bauteile sperren
+STATEMENT: >>>
+Das Plugin muss einen Befehl anbieten, der alle Bauteile sperrt, die bereits auf der Platine liegen, also alle, deren Ursprung innerhalb der Platinenkontur liegt. Vor dem Sperren muss es nennen, wie viele Bauteile es sperrt. Der Befehl muss sich mit einem einzigen Undo-Schritt zurücknehmen lassen.
+<<<
+RATIONALE: >>>
+Nach dem Platzieren von Hand will der Nutzer den Stand sichern, bevor er den Rest automatisch platzieren lässt. Gesperrte Bauteile bleiben nach [LINK: PLA-003] unverändert. Der Ursprung statt des ganzen Courtyards erfasst auch Stecker, die bewusst über die Kante ragen. Entsperren erledigt der Nutzer in KiCad.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+- TYPE: Parent
+  VALUE: UR-010
+
 [[/SECTION]]
 
 [[SECTION]]
