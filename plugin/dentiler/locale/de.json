@@ -25,5 +25,8 @@
   "Placement core: {detail}": "Platzierungs-Kern: {detail}",
   "start failed ({error})": "Start fehlgeschlagen ({error})",
   "Warning: plugin and placement core have different versions.": "Warnung: Plugin und Platzierungs-Kern haben verschiedene Versionen.",
-  "Board: {summary}": "Platine: {summary}"
+  "Board: {summary}": "Platine: {summary}",
+  "The placement core is not a file: {path}": "Der Platzierungs-Kern ist keine Datei: {path}",
+  "The placement core must be named {name}: {path}": "Der Platzierungs-Kern muss {name} heißen: {path}",
+  "The placement core is not executable: {path}": "Der Platzierungs-Kern ist nicht ausführbar: {path}"
 }

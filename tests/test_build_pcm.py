@@ -231,7 +231,7 @@ def test_core_is_found_and_made_executable(tmp_path, monkeypatch):
     path.write_text("#!/bin/sh\n")
     path.chmod(0o644)
 
-    assert core.find_core(tmp_path) == path
+    assert core.find_core(tmp_path) == path.resolve()
     if sys.platform != "win32":
         assert path.stat().st_mode & 0o111
 
