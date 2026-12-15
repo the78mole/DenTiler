@@ -105,7 +105,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: e09fe7e4bbed49bb97850582b2f273d4
 UID: PLA-006
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Platzierte Bauteile sperren
 STATEMENT: >>>
@@ -123,7 +123,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 8f71bdddd9324013ae7a68ec38e53ae1
 UID: PLA-007
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Bauteile bleiben auf ihrer Platine
 STATEMENT: >>>
@@ -367,7 +367,7 @@ TITLE: Güte
 [REQUIREMENT]
 MID: 7d7b4426866047ada3840e3ef3b6a70d
 UID: PLA-030
-STATUS: Vorschlag
+STATUS: Abgestimmt
 AUSBAUSTUFE: Basis
 TITLE: Kurze Verbindungen
 STATEMENT: >>>
