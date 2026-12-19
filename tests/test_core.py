@@ -144,3 +144,44 @@ def test_override_must_be_an_executable_core(tmp_path, monkeypatch):
             core.check_core_path(named)
         named.chmod(0o755)
         assert core.check_core_path(named) == named.resolve()
+
+
+def test_core_places_a_board(built_core):
+    """The plugin sends a board and gets placements and figures back.
+
+    @relation(ARCH-007, PLA-001, PLA-042, PLA-043, scope=function)
+    """
+    import dentiler_place
+
+    def footprint(kiid, x, net):
+        return {
+            "id": kiid,
+            "reference": kiid.upper(),
+            "position": [x, 50.0],
+            "side": "top",
+            "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
+            "pads": [{"position": [0.0, 0.0], "net": net}],
+        }
+
+    board = {
+        "outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
+        # r3 is far too big for the board.
+        "footprints": [
+            footprint("r1", 30.0, "A"),
+            footprint("r2", 35.0, "A"),
+            {**footprint("r3", 40.0, "A"), "courtyard": {"min": [-30, -30], "max": [30, 30]}},
+        ],
+    }
+    result = core.run_core("place", {"board": board, "settings": {"scope": "unplaced", "time_limit": 5}})
+    assert sorted(p["id"] for p in result["placements"]) == ["r1", "r2"]
+    assert [item["reference"] for item in result["unplaced"]] == ["R3"]
+    lines = dentiler_place.summary(result)
+    assert lines[0] == "Moved footprints: 2"
+    assert "Found no room for: R3" in lines
+    assert any(line.startswith("Wire length:") for line in lines)
+
+
+def test_place_without_outline_is_reported(built_core):
+    with pytest.raises(core.CoreError) as error:
+        core.run_core("place", {"board": {"outlines": []}})
+    assert error.value.code == "no_board_outline"

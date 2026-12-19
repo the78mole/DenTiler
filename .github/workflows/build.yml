@@ -70,7 +70,9 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install tools
-        run: pip install -r requirements-dev.txt
+        run: |
+          pip install -r requirements-dev.txt
+          pip install --no-deps -r tests/requirements-kicad.txt
       - name: Tools for test report and coverage (Rust)
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:

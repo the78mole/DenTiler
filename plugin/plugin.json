@@ -13,10 +13,36 @@
       "name": "DenTiler",
       "description": "Shows the version of DenTiler and the footprints of the board",
       "show-button": true,
-      "scopes": ["pcb"],
+      "scopes": [
+        "pcb"
+      ],
       "entrypoint": "dentiler_info.py",
-      "icons-light": ["icons/icon-24.png", "icons/icon-48.png"],
-      "icons-dark": ["icons/icon-24.png", "icons/icon-48.png"]
+      "icons-light": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ],
+      "icons-dark": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ]
+    },
+    {
+      "identifier": "dentiler-place",
+      "name": "Place footprints",
+      "description": "Places footprints of the board with DenTiler",
+      "show-button": true,
+      "scopes": [
+        "pcb"
+      ],
+      "entrypoint": "dentiler_place.py",
+      "icons-light": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ],
+      "icons-dark": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ]
     }
   ]
 }

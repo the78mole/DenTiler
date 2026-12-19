@@ -4,7 +4,11 @@
 //!
 //! ```json
 //! {"schema": 1, "command": "ping"}
+//! {"schema": 1, "command": "place", "board": {...}, "settings": {...}}
 //! ```
+//!
+//! ``place`` takes the board as described in [`crate::model`] and answers
+//! with a [`crate::placer::PlaceResult`].
 //!
 //! The core answers with one line of JSON on standard output, either
 //! `{"ok": true, "result": {...}}` or
@@ -12,6 +16,8 @@
 //!
 //! @relation(ARCH-007, scope=file)
 
+use crate::model::PlaceRequest;
+use crate::placer;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -20,7 +26,10 @@ pub const SCHEMA: u32 = 1;
 
 /// Protocol level reported by `--version`. The plugin rejects a core that is
 /// older than it needs (ARCH-009).
-pub const PROTOCOL: u32 = 1;
+///
+/// - 1: ``ping``
+/// - 2: ``place``
+pub const PROTOCOL: u32 = 2;
 
 /// A request from the plugin.
 #[derive(Debug, Deserialize)]
@@ -68,8 +77,8 @@ impl Response {
 }
 
 /// Answers a request that has already been parsed as JSON.
-pub fn respond(request: Value) -> Response {
-    let request: Request = match serde_json::from_value(request) {
+pub fn respond(value: Value) -> Response {
+    let request: Request = match Request::deserialize(&value) {
         Ok(request) => request,
         Err(error) => return invalid_request(&error),
     };
@@ -84,7 +93,24 @@ pub fn respond(request: Value) -> Response {
     }
     match request.command.as_str() {
         "ping" => Response::success(json!({ "version": crate::VERSION, "protocol": PROTOCOL })),
+        "place" => place(value),
         other => Response::failure("unknown_command", format!("Unknown command: {other}")),
+    }
+}
+
+/// Command ``place``: places the footprints of a board.
+///
+/// @relation(PLA-001, PLA-042, PLA-043, scope=function)
+fn place(value: Value) -> Response {
+    let request: PlaceRequest = match serde_json::from_value(value) {
+        Ok(request) => request,
+        Err(error) => return invalid_request(&error),
+    };
+    match placer::place(&request) {
+        Ok(result) => Response::success(
+            serde_json::to_value(result).expect("the result can be represented as JSON"),
+        ),
+        Err(error) => Response::failure(error.code, error.message),
     }
 }
 
@@ -122,6 +148,29 @@ mod tests {
         let response = handle(r#"{"schema": 1, "command": "fly"}"#);
         assert!(!response.ok);
         assert_eq!(response.error.unwrap().code, "unknown_command");
+    }
+
+    #[test]
+    fn place_answers_with_placements() {
+        let response = handle(
+            r#"{"schema": 1, "command": "place",
+                "board": {"outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
+                          "footprints": [{"id": "a", "reference": "R1", "position": [30, 30],
+                                          "side": "top", "courtyard": {"min": [-1, -1], "max": [1, 1]}}]},
+                "settings": {"scope": "unplaced", "seed": 3}}"#,
+        );
+        assert!(response.ok, "{:?}", response.error);
+        let result = response.result.unwrap();
+        assert_eq!(result["placements"][0]["id"], "a");
+        assert_eq!(result["unplaced"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn place_without_outline_fails() {
+        let response = handle(r#"{"schema": 1, "command": "place", "board": {"outlines": []}}"#);
+        assert_eq!(response.error.unwrap().code, "no_board_outline");
+        let response = handle(r#"{"schema": 1, "command": "place"}"#);
+        assert_eq!(response.error.unwrap().code, "invalid_request");
     }
 
     #[test]
