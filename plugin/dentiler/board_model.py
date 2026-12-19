@@ -393,26 +393,66 @@ def layer_by_name(board: Any, name: str) -> int | None:
     return None
 
 
-def routed_footprints(footprints: Iterable[Any], tracks: Iterable[Any], vias: Iterable[Any]) -> set[str]:
-    """KIIDs of footprints at whose pads tracks or vias end (PLA-005)."""
-    ends: dict[str, list[Point]] = {}
+def routed_footprints(
+    footprints: Iterable[Any], tracks: Iterable[Any], vias: Iterable[Any], pad_boxes: dict[str, Any] | None = None
+) -> set[str]:
+    """KIIDs of footprints at whose pads tracks or vias end (PLA-005).
+
+    A track or via counts if its end lies on the copper of a pad of the same
+    net: inside the bounding box KiCad reports for the pad (``pad_boxes`` by
+    pad KIID), grown by half the track width. Without a box only the pad
+    centre counts. On which copper layer the track runs is not checked, so a
+    footprint is rather kept once too often than torn off its tracks.
+    """
+    pad_boxes = pad_boxes or {}
+    ends: dict[str, list[tuple[Point, float]]] = {}
     for track in tracks:
         name = track.net.name if track.net is not None else ""
-        ends.setdefault(name, []).extend([_xy(track.start), _xy(track.end)])
+        half = float(getattr(track, "width", 0) or 0) / 2
+        ends.setdefault(name, []).extend([(_xy(track.start), half), (_xy(track.end), half)])
     for via in vias:
         name = via.net.name if via.net is not None else ""
-        ends.setdefault(name, []).append(_xy(via.position))
+        ends.setdefault(name, []).append((_xy(via.position), 0.0))
     routed = set()
     for footprint in footprints:
         for pad in footprint.definition.pads:
             name = pad.net.name if pad.net is not None else ""
-            if not name:
+            if not name or name not in ends:
                 continue
-            x, y = _xy(pad.position)
-            if any(math.hypot(x - ex, y - ey) <= TRACK_TOLERANCE for ex, ey in ends.get(name, [])):
+            box = pad_boxes.get(pad.id.value)
+            if box is not None:
+                (x0, y0), (w, h) = _xy(box.pos), _xy(box.size)
+                hit = any(
+                    x0 - grow - TRACK_TOLERANCE <= ex <= x0 + w + grow + TRACK_TOLERANCE
+                    and y0 - grow - TRACK_TOLERANCE <= ey <= y0 + h + grow + TRACK_TOLERANCE
+                    for (ex, ey), grow in ends[name]
+                )
+            else:
+                x, y = _xy(pad.position)
+                hit = any(math.hypot(x - ex, y - ey) <= TRACK_TOLERANCE for (ex, ey), _ in ends[name])
+            if hit:
                 routed.add(footprint.id.value)
                 break
     return routed
+
+
+def bounding_boxes(board: Any, items: list[Any]) -> dict[str, Any]:
+    """Bounding boxes KiCad reports for items, by KIID.
+
+    kicad-python leaves out items without a box, so the list it returns may
+    be shorter than the request. Then every item is asked on its own.
+    """
+    if not items:
+        return {}
+    boxes = list(board.get_item_bounding_box(items))
+    if len(boxes) == len(items):
+        return {item.id.value: box for item, box in zip(items, boxes)}
+    result = {}
+    for item in items:
+        box = board.get_item_bounding_box(item)
+        if box is not None:
+            result[item.id.value] = box
+    return result
 
 
 def sheet_resolver(board: Any):
@@ -454,14 +494,14 @@ def read_board(board: Any, zone_net_weight: float = 0.2) -> tuple[dict, dict[str
         for item in group.items:
             if group.name:
                 group_names.setdefault(item.id.value, []).append(group.name)
-    routed = routed_footprints(footprints, board.get_tracks(), board.get_vias())
+    tracks, vias = list(board.get_tracks()), list(board.get_vias())
+    pad_boxes = {}
+    if tracks or vias:
+        pads = [pad for fp in footprints for pad in fp.definition.pads if pad.net is not None and pad.net.name]
+        pad_boxes = bounding_boxes(board, pads)
+    routed = routed_footprints(footprints, tracks, vias, pad_boxes)
     resolve = sheet_resolver(board)
-
-    needs_box = [fp for fp in footprints if courtyard(fp) is None]
-    boxes = {}
-    if needs_box:
-        for fp, box in zip(needs_box, board.get_item_bounding_box(needs_box)):
-            boxes[fp.id.value] = box
+    boxes = bounding_boxes(board, [fp for fp in footprints if courtyard(fp) is None])
 
     models = []
     by_id = {}

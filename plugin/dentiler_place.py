@@ -72,9 +72,14 @@ def note_text(note: dict) -> str:
 def summary(result: dict) -> list[str]:
     """Lines of the report after a placement."""
     lines = [_("Moved footprints: {count}").format(count=len(result["placements"]))]
-    if result["unplaced"]:
-        references = ", ".join(item["reference"] or item["id"] for item in result["unplaced"])
+    no_room = [item for item in result["unplaced"] if item.get("reason") != "time_limit"]
+    late = [item for item in result["unplaced"] if item.get("reason") == "time_limit"]
+    if no_room:
+        references = ", ".join(item["reference"] or item["id"] for item in no_room)
         lines.append(_("Found no room for: {references}").format(references=references))
+    if late:
+        references = ", ".join(item["reference"] or item["id"] for item in late)
+        lines.append(_("Time limit reached before these were placed: {references}").format(references=references))
     if result["kept"]:
         references = ", ".join(item["reference"] or item["id"] for item in result["kept"])
         lines.append(_("Left in place because tracks end at their pads: {references}").format(references=references))

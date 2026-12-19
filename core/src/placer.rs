@@ -42,6 +42,7 @@ pub struct Skipped {
     pub id: String,
     pub reference: String,
     /// ``no_space``: no position keeps all rules (PLA-042).
+    /// ``time_limit``: the time ran out before a position was found.
     /// ``routed``: tracks end at its pads and the user keeps such footprints (PLA-005).
     pub reason: String,
 }
@@ -111,6 +112,14 @@ struct State {
     rotation: f64,
 }
 
+/// Outcome of the search for a free position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Search {
+    Found,
+    NoSpace,
+    Timeout,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Role {
     /// Stays where it is and blocks the room it takes.
@@ -129,7 +138,7 @@ struct Placer<'a> {
     board: &'a Board,
     settings: &'a Settings,
     fps: &'a [Footprint],
-    boards: Vec<Polygon>,
+    boards: Vec<BoardShape>,
     role: Vec<Role>,
     /// Board the footprint must stay on (PLA-007), ``None`` for any board.
     bound: Vec<Option<usize>>,
@@ -202,13 +211,14 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
             detail: String::new(),
         });
     }
-    let unplaced_ids = placer.start_placement(&scope);
+    // The time limit covers the start placement as well (it can take long on a crowded board).
+    let deadline = started + Duration::from_secs_f64(settings.time_limit.max(0.0));
+    let unplaced = placer.start_placement(&scope, deadline);
     let placed: Vec<usize> = scope
         .iter()
         .copied()
-        .filter(|i| !unplaced_ids.contains(i))
+        .filter(|i| !unplaced.iter().any(|(j, _)| j == i))
         .collect();
-    let deadline = started + Duration::from_secs_f64(settings.time_limit.max(0.0));
     let iterations = placer.anneal(&placed, deadline);
 
     let placements = placed
@@ -245,7 +255,14 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
     let after = figures_of(board, &placer.state);
     Ok(PlaceResult {
         placements,
-        unplaced: skipped(&unplaced_ids, "no_space"),
+        unplaced: unplaced
+            .iter()
+            .map(|&(i, reason)| Skipped {
+                id: board.footprints[i].id.clone(),
+                reference: board.footprints[i].reference.clone(),
+                reason: reason.to_string(),
+            })
+            .collect(),
         kept: skipped(&kept, "routed"),
         before,
         after,
@@ -289,23 +306,91 @@ fn check_settings(settings: &Settings) -> Result<(), PlaceError> {
     Ok(())
 }
 
-/// The separate boards: loops of the outline that are not cut-outs of another loop.
-pub fn boards_of(board: &Board) -> Vec<Polygon> {
+/// One board: its outer loop and the cut-outs in it.
+#[derive(Debug, Clone)]
+pub struct BoardShape {
+    pub outer: Polygon,
+    pub holes: Vec<Polygon>,
+    pub bbox: Rect,
+}
+
+impl BoardShape {
+    /// Is the point on the board, i.e. inside the outer loop and not in a cut-out?
+    pub fn contains(&self, point: Point) -> bool {
+        self.outer.contains(point)
+            && !self
+                .holes
+                .iter()
+                .any(|h| h.contains(point) && !on_outline(h, point))
+    }
+
+    /// Does the rectangle lie on the board? It may cover cut-outs partly
+    /// (air gaps under a component, PLA-010), but not lie completely in one.
+    pub fn contains_rect(&self, rect: &Rect) -> bool {
+        self.outer.contains_rect(rect) && !self.holes.iter().any(|h| h.contains_rect(rect))
+    }
+
+    /// Does the rectangle touch the board at all?
+    pub fn overlaps_rect(&self, rect: &Rect) -> bool {
+        self.outer.overlaps_rect(rect) && !self.holes.iter().any(|h| h.contains_rect(rect))
+    }
+
+    pub fn area(&self) -> f64 {
+        self.outer.area().abs() - self.holes.iter().map(|h| h.area().abs()).sum::<f64>()
+    }
+
+    pub fn centroid(&self) -> Point {
+        self.outer.centroid()
+    }
+}
+
+fn on_outline(polygon: &Polygon, point: Point) -> bool {
+    let n = polygon.points.len();
+    (0..n).any(|i| {
+        let (a, b) = (polygon.points[i], polygon.points[(i + 1) % n]);
+        let length = a.distance(b);
+        length > EPS
+            && ((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)).abs() / length < EPS
+            && point.x >= a.x.min(b.x) - EPS
+            && point.x <= a.x.max(b.x) + EPS
+            && point.y >= a.y.min(b.y) - EPS
+            && point.y <= a.y.max(b.y) + EPS
+    })
+}
+
+/// The separate boards: loops of the outline at even nesting depth, each
+/// with the loops directly inside it as cut-outs. An island in a cut-out is
+/// a board of its own.
+pub fn boards_of(board: &Board) -> Vec<BoardShape> {
     let loops: Vec<&Polygon> = board.outlines.iter().filter(|p| p.is_valid()).collect();
-    loops
+    let parents: Vec<Vec<usize>> = loops
         .iter()
         .enumerate()
-        .filter(|(i, polygon)| {
-            let depth = loops
+        .map(|(i, polygon)| {
+            loops
                 .iter()
                 .enumerate()
                 .filter(|(j, other)| {
-                    j != i && other.area().abs() > polygon.area().abs() && polygon.inside(other)
+                    *j != i && other.area().abs() > polygon.area().abs() && polygon.inside(other)
                 })
-                .count();
-            depth % 2 == 0
+                .map(|(j, _)| j)
+                .collect()
         })
-        .map(|(_, polygon)| (*polygon).clone())
+        .collect();
+    let depth = |i: usize| parents[i].len();
+    (0..loops.len())
+        .filter(|&i| depth(i) % 2 == 0)
+        .map(|i| {
+            let holes = (0..loops.len())
+                .filter(|&j| depth(j) == depth(i) + 1 && parents[j].contains(&i))
+                .map(|j| loops[j].clone())
+                .collect();
+            BoardShape {
+                outer: loops[i].clone(),
+                holes,
+                bbox: loops[i].bbox,
+            }
+        })
         .collect()
 }
 
@@ -352,7 +437,7 @@ impl<'a> Placer<'a> {
     fn new(
         board: &'a Board,
         settings: &'a Settings,
-        boards: Vec<Polygon>,
+        boards: Vec<BoardShape>,
         original: &[State],
     ) -> Self {
         let fps = board.footprints.as_slice();
@@ -691,8 +776,16 @@ impl<'a> Placer<'a> {
                 Rect::bounding(&corners).expect("at least one board")
             }
         };
-        if let Some(&k) = self.areas[i].first() {
-            let area = self.board.rule_areas[k].polygon.bbox;
+        if !self.areas[i].is_empty() {
+            // Any of the matching areas will do.
+            let corners: Vec<Point> = self.areas[i]
+                .iter()
+                .flat_map(|&k| {
+                    let b = self.board.rule_areas[k].polygon.bbox;
+                    [b.min, b.max]
+                })
+                .collect();
+            let area = Rect::bounding(&corners).expect("at least one area");
             region = Rect::new(
                 Point::new(region.min.x.max(area.min.x), region.min.y.max(area.min.y)),
                 Point::new(region.max.x.min(area.max.x), region.max.y.min(area.max.y)),
@@ -725,13 +818,17 @@ impl<'a> Placer<'a> {
         let largest = self
             .boards
             .iter()
-            .max_by(|a, b| a.area().abs().total_cmp(&b.area().abs()))
+            .max_by(|a, b| a.area().total_cmp(&b.area()))
             .expect("at least one board");
         largest.centroid()
     }
 
     /// Start placement. Returns the footprints without a legal position.
-    fn start_placement(&mut self, scope: &[usize]) -> Vec<usize> {
+    fn start_placement(
+        &mut self,
+        scope: &[usize],
+        deadline: Instant,
+    ) -> Vec<(usize, &'static str)> {
         let grid = self.settings.grid;
         let mut order = scope.to_vec();
         // Footprints with an area first, then the big ones.
@@ -767,30 +864,81 @@ impl<'a> Placer<'a> {
                 rest.push(i);
             }
         }
-        let mut failed = Vec::new();
+        let mut failed: Vec<(usize, &'static str)> = Vec::new();
         for i in rest {
-            if self.search(i) {
-                self.active[i] = true;
-            } else {
-                failed.push(i);
+            match self.find_place(i, deadline) {
+                Search::Found => self.active[i] = true,
+                Search::NoSpace => failed.push((i, "no_space")),
+                Search::Timeout => failed.push((i, "time_limit")),
             }
         }
         // Footprints without a place stay where they were and keep their room.
-        for &i in &failed {
-            self.active[i] = true;
-            self.failed[i] = true;
+        for &(i, _) in &failed {
+            self.mark_failed(i);
+        }
+        // Their room may collide with footprints placed before. Those search
+        // again until every placed footprint keeps the rules.
+        for _ in 0..=scope.len() {
+            let mut changed = false;
+            for &i in scope {
+                if self.failed[i] || self.legal(i, &[]) {
+                    continue;
+                }
+                changed = true;
+                self.active[i] = false;
+                self.update_costs(&[i]);
+                let outcome = self.find_place(i, deadline);
+                if outcome != Search::Found {
+                    let original = self.fps[i].position;
+                    self.set_state(
+                        i,
+                        State {
+                            position: original,
+                            rotation: self.fps[i].rotation,
+                        },
+                    );
+                    self.mark_failed(i);
+                    failed.push((
+                        i,
+                        if outcome == Search::Timeout {
+                            "time_limit"
+                        } else {
+                            "no_space"
+                        },
+                    ));
+                } else {
+                    self.active[i] = true;
+                }
+            }
+            if !changed {
+                break;
+            }
         }
         failed
     }
 
+    fn mark_failed(&mut self, i: usize) {
+        self.active[i] = true;
+        self.failed[i] = true;
+        self.update_costs(&[i]);
+    }
+
+    /// Searches with the coarse step first and with the full grid if that finds nothing.
+    fn find_place(&mut self, i: usize, deadline: Instant) -> Search {
+        let outcome = self.search(i, self.step, deadline);
+        if outcome == Search::NoSpace && self.step > self.settings.grid + EPS {
+            return self.search(i, self.settings.grid, deadline);
+        }
+        outcome
+    }
+
     /// Searches the best free position in rings around the target point.
-    fn search(&mut self, i: usize) -> bool {
+    fn search(&mut self, i: usize, step: f64, deadline: Instant) -> Search {
         let original = self.state[i];
         let grid = self.settings.grid;
-        let step = self.step;
         let region = self.region(i);
         if region.width() < 0.0 || region.height() < 0.0 {
-            return false;
+            return Search::NoSpace;
         }
         let target = self.target(i);
         let center = Point::new(snap(target.x, grid), snap(target.y, grid));
@@ -807,11 +955,16 @@ impl<'a> Placer<'a> {
         self.active[i] = true;
         let extent = self.fps[i].courtyard;
         let half = extent.width().max(extent.height());
+        let mut timed_out = false;
         for ring in 0..=rings {
             if let Some(found) = found_at {
                 if ring > found + 2 {
                     break;
                 }
+            }
+            if Instant::now() >= deadline {
+                timed_out = true;
+                break;
             }
             for (dx, dy) in ring_offsets(ring) {
                 let position = Point::new(
@@ -838,13 +991,17 @@ impl<'a> Placer<'a> {
             Some((_, state)) => {
                 self.set_state(i, state);
                 self.update_costs(&[i]);
-                true
+                Search::Found
             }
             None => {
                 self.set_state(i, original);
                 self.active[i] = false;
                 self.update_costs(&[i]);
-                false
+                if timed_out {
+                    Search::Timeout
+                } else {
+                    Search::NoSpace
+                }
             }
         }
     }
@@ -867,7 +1024,13 @@ impl<'a> Placer<'a> {
             .iter()
             .map(|b| b.bbox.width().max(b.bbox.height()))
             .fold(0.0, f64::max);
+        // Sampling moves footprints; the start placement is restored afterwards.
+        let start = self.state.clone();
         let mut temperature = self.start_temperature(placed, &mut rng, span);
+        for &i in placed {
+            self.set_state(i, start[i]);
+        }
+        self.update_costs(placed);
         if temperature <= 0.0 {
             return 0;
         }
@@ -1023,7 +1186,7 @@ fn rotations(current: f64, step: f64) -> Vec<f64> {
     if step <= 0.0 || step >= 360.0 {
         return vec![current];
     }
-    let count = (360.0 / step).round().max(1.0) as usize;
+    let count = ((360.0 / step) - 1e-9).ceil().max(1.0) as usize;
     (0..count)
         .map(|k| normalize_angle(current + k as f64 * step))
         .collect()

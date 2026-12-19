@@ -47,5 +47,6 @@
   "Placing: {scope}": "Platziere: {scope}",
   "Placement failed: {error}": "Platzierung fehlgeschlagen: {error}",
   "DenTiler: place footprints": "DenTiler: Bauteile platzieren",
-  "The footprints cannot be moved: {error}": "Die Bauteile lassen sich nicht verschieben: {error}"
+  "The footprints cannot be moved: {error}": "Die Bauteile lassen sich nicht verschieben: {error}",
+  "Time limit reached before these were placed: {references}": "Zeitlimit erreicht, bevor diese platziert waren: {references}"
 }

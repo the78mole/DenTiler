@@ -404,3 +404,101 @@ fn ring_offsets_cover_the_ring() {
     assert!(ring.iter().all(|(x, y)| x.abs().max(y.abs()) == 2));
     assert_eq!(rotations(0.0, 90.0), vec![0.0, 90.0, 180.0, -90.0]);
 }
+
+#[test]
+fn failed_footprints_keep_their_room() {
+    // The big footprint fits nowhere and stays at (5, 5), covering the board.
+    let big = fp("big", 5.0, 5.0, 20.0, 20.0);
+    let small = fp("small", 0.0, 5.0, 2.0, 2.0);
+    let (request, result) = run(board(10.0, vec![big, small]), settings(Scope::Unlocked));
+    let unplaced: Vec<&str> = result.unplaced.iter().map(|u| u.id.as_str()).collect();
+    assert!(unplaced.contains(&"big"));
+    assert_rules(&request, &result);
+}
+
+#[test]
+fn cut_outs_stay_free_and_islands_keep_their_footprints() {
+    // A 20 x 20 board with a 10 x 10 cut-out and a 4 x 4 island inside it.
+    let mut b = board(
+        20.0,
+        vec![
+            fp("island", 10.0, 10.0, 1.0, 1.0),
+            fp("new", 40.0, 40.0, 3.0, 3.0),
+        ],
+    );
+    b.outlines.push(square(5.0, 5.0, 10.0));
+    b.outlines.push(square(8.0, 8.0, 4.0));
+    let boards = boards_of(&b);
+    assert_eq!(boards.len(), 2);
+    let (request, result) = run(b, settings(Scope::Unlocked));
+    let states = final_states(&request, &result);
+    assert!(square(8.0, 8.0, 4.0).contains_rect(&rect_of(&request, &states, "island")));
+    // The new footprint cannot hide in the cut-out.
+    let new = rect_of(&request, &states, "new");
+    assert!(
+        !square(5.0, 5.0, 10.0).contains_rect(&new) || square(8.0, 8.0, 4.0).contains_rect(&new)
+    );
+    assert_rules(&request, &result);
+}
+
+#[test]
+fn fine_grid_is_searched_completely() {
+    // Grid 0.25 mm on a 1 x 1 mm board; only x = 0.25 fits left of the keep-out.
+    let mut b = board(1.0, vec![fp("tiny", 5.0, 5.0, 0.5, 0.5)]);
+    b.rule_areas.push(RuleArea {
+        name: String::new(),
+        polygon: Polygon::new(vec![
+            Point::new(0.55, -1.0),
+            Point::new(2.0, -1.0),
+            Point::new(2.0, 2.0),
+            Point::new(0.55, 2.0),
+        ]),
+        sides: vec![Side::Top],
+        keepout_footprints: true,
+        placement: None,
+    });
+    let mut s = settings(Scope::Unplaced);
+    s.grid = 0.25;
+    s.spacing = 0.0;
+    s.rotation_step = 0.0;
+    let (_, result) = run(b, s);
+    assert!(result.unplaced.is_empty(), "{:?}", result.unplaced);
+    assert_eq!(result.placements[0].position[0], 0.25);
+}
+
+#[test]
+fn every_matching_area_is_searched() {
+    let mut big = fp("big", 60.0, 0.0, 4.0, 4.0);
+    big.groups = vec!["G".into()];
+    let mut b = board(40.0, vec![big]);
+    for (x, size) in [(1.0, 2.0), (25.0, 10.0)] {
+        b.rule_areas.push(RuleArea {
+            name: String::new(),
+            polygon: square(x, 1.0, size),
+            sides: vec![Side::Top, Side::Bottom],
+            keepout_footprints: false,
+            placement: Some(AreaPlacement {
+                kind: SourceKind::Group,
+                source: "G".into(),
+            }),
+        });
+    }
+    let (request, result) = run(b, settings(Scope::Unplaced));
+    assert!(result.unplaced.is_empty());
+    let states = final_states(&request, &result);
+    assert!(square(25.0, 1.0, 10.0).contains_rect(&rect_of(&request, &states, "big")));
+}
+
+#[test]
+fn time_limit_is_reported() {
+    let mut s = settings(Scope::Unplaced);
+    s.time_limit = 0.0;
+    let (_, result) = run(board(20.0, vec![fp("late", 40.0, 40.0, 2.0, 2.0)]), s);
+    assert_eq!(result.unplaced[0].reason, "time_limit");
+}
+
+#[test]
+fn odd_rotation_steps_keep_every_orientation() {
+    assert_eq!(rotations(0.0, 270.0), vec![0.0, -90.0]);
+    assert_eq!(rotations(0.0, 110.0).len(), 4);
+}

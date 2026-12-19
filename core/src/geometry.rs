@@ -176,11 +176,6 @@ impl Rect {
         }
         Some(rect)
     }
-
-    fn edges(&self) -> [(Point, Point); 4] {
-        let c = self.corners();
-        [(c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], c[0])]
-    }
 }
 
 /// A simple closed polygon given by its corners.
@@ -282,22 +277,10 @@ impl Polygon {
         if !rect.corners().iter().all(|corner| self.contains(*corner)) {
             return false;
         }
-        // A corner of the polygon strictly inside the rectangle, or an edge
-        // that properly crosses it, cuts a piece out of the rectangle.
-        let inner = rect.inflate(-EPS);
-        if self.points.iter().any(|point| {
-            point.x > inner.min.x
-                && point.x < inner.max.x
-                && point.y > inner.min.y
-                && point.y < inner.max.y
-        }) {
-            return false;
-        }
-        !self.edges().any(|(a, b)| {
-            rect.edges()
-                .iter()
-                .any(|(c, d)| segments_cross_properly(a, b, *c, *d))
-        })
+        // An edge running through the open interior cuts a piece out of the
+        // rectangle, also a notch whose corners lie on the rectangle's edge.
+        // Edges along the rectangle's edge do not count.
+        !self.edge_enters(rect)
     }
 
     /// Do the interiors of the polygon and the rectangle overlap?
@@ -309,34 +292,16 @@ impl Polygon {
         if inner.width() <= 0.0 || inner.height() <= 0.0 {
             return false;
         }
-        if self.contains(inner.center()) {
-            return true;
-        }
-        if self.points.iter().any(|point| {
-            point.x > inner.min.x
-                && point.x < inner.max.x
-                && point.y > inner.min.y
-                && point.y < inner.max.y
-        }) {
-            return true;
-        }
-        if inner
-            .corners()
-            .iter()
-            .any(|corner| self.contains(*corner) && !self.on_edge(*corner))
-        {
-            return true;
-        }
-        self.edges().any(|(a, b)| {
-            inner
-                .edges()
-                .iter()
-                .any(|(c, d)| segments_cross_properly(a, b, *c, *d))
-        })
+        self.contains(inner.center()) || self.edge_enters(rect)
     }
 
-    fn on_edge(&self, point: Point) -> bool {
-        self.edges().any(|(a, b)| point_on_segment(point, a, b))
+    /// Does an edge of the polygon touch the open interior of the rectangle?
+    fn edge_enters(&self, rect: &Rect) -> bool {
+        let inner = rect.inflate(-EPS);
+        if inner.width() <= 0.0 || inner.height() <= 0.0 {
+            return false;
+        }
+        self.edges().any(|(a, b)| segment_meets_rect(a, b, &inner))
     }
 
     /// Does this polygon lie completely inside the other one?
@@ -359,6 +324,36 @@ fn point_on_segment(p: Point, a: Point, b: Point) -> bool {
         && p.x <= a.x.max(b.x) + EPS
         && p.y >= a.y.min(b.y) - EPS
         && p.y <= a.y.max(b.y) + EPS
+}
+
+/// Does the segment touch the closed rectangle (Liang-Barsky clipping)?
+fn segment_meets_rect(a: Point, b: Point, rect: &Rect) -> bool {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let mut t0: f64 = 0.0;
+    let mut t1: f64 = 1.0;
+    for (p, q) in [
+        (-dx, a.x - rect.min.x),
+        (dx, rect.max.x - a.x),
+        (-dy, a.y - rect.min.y),
+        (dy, rect.max.y - a.y),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return false;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+            if t0 > t1 {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 /// Do two segments cross each other at a point inside both of them?

@@ -227,6 +227,30 @@ def test_routed_footprints():
     track.end = Vector2.from_xy_mm(15, 10)
     track.net = Net(name="SIG")
     assert bm.routed_footprints([fp, free], [track], []) == {"k3"}
+    # A track ending at the edge of a big pad, away from its centre.
+    edge = Track()
+    edge.start = Vector2.from_xy_mm(21.8, 10)
+    edge.end = Vector2.from_xy_mm(25, 10)
+    edge.net = Net(name="SIG")
+    pad = free.definition.pads[0]
+    box = type("Box", (), {"pos": Vector2.from_xy_mm(20, 9), "size": Vector2.from_xy_mm(2, 2)})()
+    assert bm.routed_footprints([free], [edge], []) == set()
+    assert bm.routed_footprints([free], [edge], [], {pad.id.value: box}) == {"k4"}
+
+
+def test_bounding_boxes_survive_missing_items():
+    """kicad-python drops items without a box from the list, so ask one by one."""
+
+    class Board:
+        def get_item_bounding_box(self, items):
+            if isinstance(items, list):
+                return ["box-b"]
+            return None if items.id.value == "a" else "box-b"
+
+    a = make_footprint("a", "A", 0, 0)
+    b = make_footprint("b", "B", 0, 0)
+    assert bm.bounding_boxes(Board(), [a, b]) == {"b": "box-b"}
+    assert bm.bounding_boxes(Board(), []) == {}
 
 
 def test_height_areas_from_shapes_and_texts():
