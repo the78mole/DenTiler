@@ -207,7 +207,7 @@ def run_core(
 
 #: From this protocol level (``protocol`` in ``--version``) on, the core knows
 #: everything this plugin asks of it.
-REQUIRED_PROTOCOL = 1
+REQUIRED_PROTOCOL = 2
 
 
 def require_protocol(path: Path | None = None, needed: int = REQUIRED_PROTOCOL) -> dict:
