@@ -1,0 +1,6 @@
+# kicad-python for the tests of the board model, same version as the plugin.
+# Installed with --no-deps: its connection libraries pynng and zstandard have
+# no wheels for every Python, and the tests never connect to KiCad
+# (tests/conftest.py stands in for them when they are missing). Its other
+# dependencies are in requirements-dev.txt.
+kicad-python==0.9.3

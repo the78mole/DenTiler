@@ -187,6 +187,7 @@ Kennzahlen stehen auch in `/metrics.json`.
 
 ```sh
 pip install -r requirements-dev.txt
+pip install --no-deps -r tests/requirements-kicad.txt
 cargo test
 cargo build
 pytest tests

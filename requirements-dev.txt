@@ -4,5 +4,5 @@ coverage==7.18.0
 # Reads the JUnit files for the overview page (tools/build_site.py).
 defusedxml==0.7.1
 jsonschema==4.26.0
-# Builds KiCad objects for the tests of the board model, same version as the plugin.
-kicad-python==0.9.3
+# Protocol buffers for kicad-python in the tests (see tests/requirements-kicad.txt).
+protobuf==5.29.6

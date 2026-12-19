@@ -55,6 +55,7 @@ Du brauchst Rust (stable) und Python 3.
 
 ```sh
 pip install -r requirements-dev.txt
+pip install --no-deps -r tests/requirements-kicad.txt
 cargo test
 cargo build
 pytest tests
