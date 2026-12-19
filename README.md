@@ -19,9 +19,12 @@ unlocked footprints of the board. DenTiler complements the autorouter
 [DiggerRouter](https://github.com/the78mole/DiggerRouter) and the KiCad MCP
 server [KopperDigger](https://github.com/the78mole/KopperDigger).
 
-**Status:** The repository is set up, the placement itself is not there yet.
-So far the plugin only brings the action "DenTiler", which checks the
-installation. What DenTiler is meant to do is described in the
+**Status:** First working placement core. The action "Place footprints"
+places footprints inside the board outline without overlap, respects locked
+footprints, keep-out and placement rule areas, height areas and the grid,
+and shortens the connections. Much is still missing, e.g. the footprint
+list, flipping to the other side and the trial run with DiggerRouter. What
+DenTiler is meant to do is described in the
 [requirements](https://the78mole.github.io/DenTiler/requirements/). The first
 draft comes from DiggerRouter
 ([pull request #42](https://github.com/the78mole/DiggerRouter/pull/42)).
@@ -52,6 +55,41 @@ https://the78mole.github.io/DenTiler/pcm/repository.json
 
 The plugin needs the IPC API: in the KiCad preferences under **Plugins**,
 enable **Enable KiCad API**.
+
+## Placing footprints
+
+The button **Place footprints** in the PCB editor asks which footprints to
+place: the selected ones, those not yet placed (courtyard completely outside
+the board outline), all unlocked ones, or all unlocked ones each on its own
+board. The placement is a single undo step. Afterwards DenTiler reports how
+many footprints it moved, which found no room and the wire length and
+ratsnest crossings before and after.
+
+What the placement takes into account so far:
+
+- Locked footprints and footprints outside the chosen scope stay where they
+  are and are obstacles. Footprints with tracks at their pads stay too.
+- Courtyards do not overlap and keep a free spacing; through-hole footprints
+  block both sides.
+- Rule areas that exclude footprints stay free. Rule areas with a placement
+  rule for a schematic sheet or a group get the footprints of that source.
+- Footprints that already lie on one of several boards stay on it.
+- Height areas: closed shapes on the user layers `DT.MaxH.Top` and
+  `DT.MaxH.Bot` with a text such as `3mm` inside; the height of a footprint
+  comes from its field `DT_Height`. Footprints without height stay out of
+  height areas.
+- Origins on the grid, rotation in steps of 90 degrees.
+
+The settings live in the section `placement` of `dentiler.json` (see
+[Language](#language)), all optional:
+
+```json
+{"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
+               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3}}}
+```
+
+`grid` and `spacing` in mm, `rotation_step` in degrees (0 forbids rotating),
+`time_limit` in seconds.
 
 ## Language
 
@@ -99,6 +137,11 @@ core of the running platform at start.
 dentiler-core --version
 echo '{"schema": 1, "command": "ping"}' | dentiler-core run
 ```
+
+The command `place` takes the board in millimetres (outline, footprints with
+courtyard and pads, rule areas, height areas) and returns the new positions,
+see [`core/src/model.rs`](core/src/model.rs) and
+[`core/src/placer.rs`](core/src/placer.rs).
 
 ## Versions and releases
 

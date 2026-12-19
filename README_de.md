@@ -19,9 +19,12 @@ oder alle nicht gesperrten Bauteile der Platine. DenTiler ergänzt den
 Autorouter [DiggerRouter](https://github.com/the78mole/DiggerRouter) und den
 KiCad-MCP-Server [KopperDigger](https://github.com/the78mole/KopperDigger).
 
-**Stand:** Das Repository steht, die Platzierung selbst noch nicht. Das Plugin
-bringt bisher nur die Aktion "DenTiler", mit der sich die Installation prüfen
-lässt. Was DenTiler können soll, beschreiben die
+**Stand:** Erster lauffähiger Platzierungs-Kern. Die Aktion "Place
+footprints" platziert Bauteile überlappungsfrei innerhalb der Platinenkontur,
+beachtet gesperrte Bauteile, Sperr- und Platzierungsregelflächen,
+Höhenbereiche und das Raster und verkürzt die Verbindungen. Vieles fehlt
+noch, etwa die Bauteilliste, das Wenden auf die andere Seite und der
+Probelauf mit DiggerRouter. Was DenTiler können soll, beschreiben die
 [Anforderungen](https://the78mole.github.io/DenTiler/requirements/). Der erste
 Entwurf stammt aus DiggerRouter
 ([Pull Request #42](https://github.com/the78mole/DiggerRouter/pull/42)).
@@ -53,6 +56,44 @@ https://the78mole.github.io/DenTiler/pcm/repository.json
 
 Das Plugin braucht die IPC-API: In den Einstellungen von KiCad unter
 **Plugins** die Option **KiCad-API aktivieren** einschalten.
+
+## Bauteile platzieren
+
+Der Button **Place footprints** im PCB-Editor fragt, welche Bauteile
+DenTiler platzieren soll: die ausgewählten, die noch nicht platzierten
+(Courtyard vollständig außerhalb der Platinenkontur), alle nicht gesperrten
+oder alle nicht gesperrten jeweils auf ihrer Platine. Die Platzierung ist ein
+einziger Undo-Schritt. Danach meldet DenTiler, wie viele Bauteile es
+verschoben hat, für welche es keinen Platz fand, und Leitungslänge und
+Kreuzungen der Luftlinien vorher und nachher.
+
+Was die Platzierung bisher berücksichtigt:
+
+- Gesperrte Bauteile und Bauteile außerhalb des gewählten Umfangs bleiben an
+  ihrem Platz und sind Hindernisse. Bauteile mit Leiterbahnen an ihren Pads
+  bleiben ebenfalls.
+- Courtyards überlappen nicht und halten einen freien Abstand;
+  Durchsteckbauteile belegen beide Seiten.
+- Regelflächen, die Footprints ausschließen, bleiben frei. Regelflächen mit
+  Platzierungsregel für ein Schaltplanblatt oder eine Gruppe bekommen die
+  Bauteile dieser Quelle.
+- Bauteile, die schon auf einer von mehreren Platinen liegen, bleiben dort.
+- Höhenbereiche: geschlossene Flächen auf den Benutzerlagen `DT.MaxH.Top` und
+  `DT.MaxH.Bot` mit einem Text wie `3mm` darin; die Höhe eines Bauteils
+  steht in seinem Feld `DT_Height`. Bauteile ohne Höhe bleiben aus
+  Höhenbereichen heraus.
+- Ursprung auf dem Raster, Drehung in Schritten von 90 Grad.
+
+Die Einstellungen stehen im Abschnitt `placement` von `dentiler.json` (siehe
+[Sprache](#sprache)), alle optional:
+
+```json
+{"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
+               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3}}}
+```
+
+`grid` und `spacing` in mm, `rotation_step` in Grad (0 verbietet das Drehen),
+`time_limit` in Sekunden.
 
 ## Sprache
 
@@ -99,6 +140,11 @@ wählt beim Start den Kern der laufenden Plattform.
 dentiler-core --version
 echo '{"schema": 1, "command": "ping"}' | dentiler-core run
 ```
+
+Der Befehl `place` nimmt die Platine in Millimetern entgegen (Kontur, Bauteile
+mit Courtyard und Pads, Regelflächen, Höhenbereiche) und liefert die neuen
+Positionen, siehe [`core/src/model.rs`](core/src/model.rs) und
+[`core/src/placer.rs`](core/src/placer.rs).
 
 ## Versionen und Releases
 

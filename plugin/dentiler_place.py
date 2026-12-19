@@ -1,0 +1,165 @@
+"""Action "Place footprints": places footprints of the open board.
+
+The action asks which footprints to place (PLA-001), reads the board through
+the IPC API, lets the placement core compute the positions and moves the
+footprints in one commit, so a single undo step reverts the placement
+(PLA-040). Afterwards it reports what it did, which footprints found no place
+and the figures before and after (PLA-042, PLA-043).
+
+@relation(PCB-002, PLA-001, PLA-040, PLA-042, PLA-043, scope=file)
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+from dentiler.i18n import _
+
+#: Order of the scopes in the dialog (PLA-001).
+SCOPES = ["selection", "unplaced", "unlocked", "unlocked_own_board"]
+
+
+def scope_label(scope: str) -> str:
+    return {
+        "selection": _("Selected footprints"),
+        "unplaced": _("Footprints not yet placed"),
+        "unlocked": _("All unlocked footprints"),
+        "unlocked_own_board": _("All unlocked footprints, each on its own board"),
+    }[scope]
+
+
+def default_scope(selected: int) -> str:
+    return "selection" if selected else "unplaced"
+
+
+def ask_scope(selected: int) -> str | None:
+    """Asks for the scope in a window, ``None`` if the user cancels.
+
+    Without wxPython the default applies: the selection if there is one,
+    otherwise the footprints not yet placed.
+    """
+    from dentiler.wx_check import wx_problem
+
+    default = default_scope(selected)
+    if wx_problem():
+        return default
+    import wx
+
+    app = wx.App(False)
+    try:
+        choices = [scope_label(scope) for scope in SCOPES]
+        dialog = wx.SingleChoiceDialog(None, _("Which footprints should DenTiler place?"), "DenTiler", choices)
+        dialog.SetSelection(SCOPES.index(default))
+        answer = SCOPES[dialog.GetSelection()] if dialog.ShowModal() == wx.ID_OK else None
+        dialog.Destroy()
+        return answer
+    finally:
+        app.Destroy()
+
+
+def note_text(note: dict) -> str:
+    code, detail = note.get("code"), note.get("detail", "")
+    if code == "routing_trial_skipped":
+        return _("Placed without a trial run of DiggerRouter; the room for tracks is estimated.")
+    if code == "unsupported_area_source":
+        return _("Rule area {area}: component classes and design blocks are not supported yet.").format(area=detail)
+    if code == "nothing_to_place":
+        return _("There are no footprints to place in this scope.")
+    return f"{code} {detail}".strip()
+
+
+def summary(result: dict) -> list[str]:
+    """Lines of the report after a placement."""
+    lines = [_("Moved footprints: {count}").format(count=len(result["placements"]))]
+    if result["unplaced"]:
+        references = ", ".join(item["reference"] or item["id"] for item in result["unplaced"])
+        lines.append(_("Found no room for: {references}").format(references=references))
+    if result["kept"]:
+        references = ", ".join(item["reference"] or item["id"] for item in result["kept"])
+        lines.append(_("Left in place because tracks end at their pads: {references}").format(references=references))
+    before, after = result["before"], result["after"]
+    lines.append(
+        _("Wire length: {before:.1f} mm before, {after:.1f} mm after").format(
+            before=before["wirelength"], after=after["wirelength"]
+        )
+    )
+    lines.append(
+        _("Ratsnest crossings: {before} before, {after} after").format(
+            before=before["crossings"], after=after["crossings"]
+        )
+    )
+    lines.extend(note_text(note) for note in result.get("notes", []))
+    return lines
+
+
+def place(say) -> int:
+    from kipy import KiCad
+    from kipy.board_types import FootprintInstance
+
+    from dentiler.board_model import apply_placements, read_board
+    from dentiler.core import CoreError, CoreNotFoundError, require_protocol, run_core
+    from dentiler.settings import placement_settings
+
+    try:
+        board = KiCad().get_board()
+        selected = [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
+    except Exception as error:  # noqa: BLE001 - every cause is reported
+        say(_("The board cannot be read: {error}").format(error=error))
+        return 1
+    scope = ask_scope(len(selected))
+    if scope is None:
+        say(_("Placement cancelled."))
+        return 0
+    say(_("Placing: {scope}").format(scope=scope_label(scope)))
+    settings = placement_settings()
+    try:
+        model, footprints = read_board(board, zone_net_weight=settings.pop("zone_net_weight"))
+    except Exception as error:  # noqa: BLE001
+        say(_("The board cannot be read: {error}").format(error=error))
+        return 1
+    settings.update(scope=scope, selection=selected)
+    try:
+        require_protocol()
+        result = run_core(
+            "place",
+            {"board": model, "settings": settings},
+            timeout=settings["time_limit"] + 60.0,
+        )
+    except (CoreError, CoreNotFoundError, OSError, ValueError, subprocess.SubprocessError) as error:
+        say(_("Placement failed: {error}").format(error=error))
+        return 1
+    try:
+        apply_placements(board, footprints, result["placements"], _("DenTiler: place footprints"))
+    except Exception as error:  # noqa: BLE001
+        say(_("The footprints cannot be moved: {error}").format(error=error))
+        return 1
+    for line in summary(result):
+        say(line)
+    return 0
+
+
+def main() -> int:
+    """@relation(ARCH-006, scope=function)"""
+    lines: list[str] = []
+
+    def say(line: str) -> None:
+        print(line)
+        lines.append(line)
+
+    code = place(say)
+    from dentiler.kicad_backend import kicad_version, shows_plugin_output
+    from dentiler.wx_check import wx_problem
+
+    if not shows_plugin_output(kicad_version()) and not wx_problem():
+        # Before KiCad 10.0.1 the user would not see the output (ARCH-006).
+        import wx
+
+        app = wx.App(False)
+        wx.MessageBox("\n".join(lines), "DenTiler", wx.OK | (wx.ICON_ERROR if code else wx.ICON_INFORMATION))
+        app.Destroy()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

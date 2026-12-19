@@ -6,12 +6,17 @@
 //!
 //! Structure:
 //! - [`protocol`]: requests and responses between plugin and core.
-//!
-//! The placement itself follows in modules of its own (see the requirements
-//! with the prefix `PLA-`).
+//! - [`model`]: the board and the task as the plugin passes them.
+//! - [`geometry`]: points, rectangles and polygons.
+//! - [`placer`]: start placement and optimisation (requirements `PLA-`).
+//! - [`metrics`]: wire length and ratsnest crossings before and after.
 //!
 //! @relation(ARCH-003, ARCH-007, scope=file)
 
+pub mod geometry;
+pub mod metrics;
+pub mod model;
+pub mod placer;
 pub mod protocol;
 
 /// Version of the core, fixed at build time (see `build.rs`).
