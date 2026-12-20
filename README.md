@@ -23,8 +23,8 @@ server [KopperDigger](https://github.com/the78mole/KopperDigger).
 places footprints inside the board outline without overlap, respects locked
 footprints, keep-out and placement rule areas, height areas and the grid,
 and shortens the connections. If allowed, it flips footprints to the other
-side. Much is still missing, e.g. the footprint list and the trial run with
-DiggerRouter. What
+side. The footprint list sets the allowed side per footprint. Much is still
+missing, e.g. the trial run with DiggerRouter. What
 DenTiler is meant to do is described in the
 [requirements](https://the78mole.github.io/DenTiler/requirements/). The first
 draft comes from DiggerRouter
@@ -103,6 +103,24 @@ are optional:
 
 `grid` and `spacing` in mm, `rotation_step` in degrees (0 forbids rotating),
 `time_limit` in seconds.
+
+## Footprint list
+
+The button **Footprint list** shows all footprints of the board with
+reference, value, side, locked, through-hole, allowed side, height
+(`DT_Height`) and sheet. On boards with height areas, footprints without
+`DT_Height` are red: the placement keeps them out of every height area.
+
+- **Allowed side of the selected footprints** writes the field `DT_Side`
+  (as in the settings, top only, bottom only, both sides) in one undo step.
+- **Place by hand** (or double click) hangs the footprint at the mouse
+  pointer in the PCB editor: click to drop it, Escape to cancel.
+- **Place selected** places the selected footprints like **Place
+  footprints**.
+- Right click offers the same commands; the filter searches reference,
+  value and sheet.
+
+![Footprint list](docs/footprint-list.png)
 
 ## Language
 

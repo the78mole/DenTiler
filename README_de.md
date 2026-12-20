@@ -23,8 +23,9 @@ KiCad-MCP-Server [KopperDigger](https://github.com/the78mole/KopperDigger).
 footprints" platziert Bauteile überlappungsfrei innerhalb der Platinenkontur,
 beachtet gesperrte Bauteile, Sperr- und Platzierungsregelflächen,
 Höhenbereiche und das Raster und verkürzt die Verbindungen. Wenn erlaubt,
-wendet sie Bauteile auf die andere Seite. Vieles fehlt noch, etwa die
-Bauteilliste und der Probelauf mit DiggerRouter. Was DenTiler können soll, beschreiben die
+wendet sie Bauteile auf die andere Seite. Die Bauteilliste legt die erlaubte
+Seite je Bauteil fest. Vieles fehlt noch, etwa der Probelauf mit
+DiggerRouter. Was DenTiler können soll, beschreiben die
 [Anforderungen](https://the78mole.github.io/DenTiler/requirements/). Der erste
 Entwurf stammt aus DiggerRouter
 ([Pull Request #42](https://github.com/the78mole/DiggerRouter/pull/42)).
@@ -108,6 +109,25 @@ sich auch von Hand bearbeiten; alle Einträge sind optional:
 
 `grid` und `spacing` in mm, `rotation_step` in Grad (0 verbietet das Drehen),
 `time_limit` in Sekunden.
+
+## Bauteilliste
+
+Der Knopf **Footprint list** zeigt alle Bauteile der Platine mit Referenz,
+Wert, Seite, gesperrt, Durchsteck, erlaubter Seite, Höhe (`DT_Height`) und
+Blatt. Auf Platinen mit Höhenbereichen sind Bauteile ohne `DT_Height` rot:
+Die Platzierung hält sie aus allen Höhenbereichen heraus.
+
+- **Erlaubte Seite der ausgewählten Bauteile** schreibt das Feld `DT_Side`
+  (wie in den Einstellungen, nur Oberseite, nur Unterseite, beide Seiten) in
+  einem Undo-Schritt.
+- **Von Hand setzen** (oder Doppelklick) hängt das Bauteil im PCB-Editor an
+  den Mauszeiger: Klick setzt es ab, Escape bricht ab.
+- **Ausgewählte platzieren** platziert die ausgewählten Bauteile wie
+  **Place footprints**.
+- Rechtsklick bietet dieselben Befehle; der Filter sucht in Referenz, Wert
+  und Blatt.
+
+![Bauteilliste](docs/footprint-list.png)
 
 ## Sprache
 
