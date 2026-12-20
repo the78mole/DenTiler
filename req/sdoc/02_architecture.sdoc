@@ -352,7 +352,7 @@ RATIONALE: >>>
 The plugin runs as a separate process and does not inherit the language of KiCad. It therefore reads the KiCad setting itself. The environment variable and the settings file let the user switch the language without changing KiCad.
 <<<
 COMMENT: >>>
-[Claude] Added on 15.12.2026. Open: Once the plugin has a settings window, it should offer the choice of language there and write it to ``dentiler.json``.
+[Claude] Added on 15.12.2026. Done on 20.12.2026: the settings window (action "DenTiler settings" and button "Settings..." in the window of "Place footprints") offers the choice of language and writes it to ``dentiler.json``.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
@@ -363,7 +363,7 @@ Aussage: Das Plugin muss alle Texte für den Nutzer (Fenster, Meldungen und die 
 
 Begründung: Das Plugin läuft als eigener Prozess und erbt die Sprache von KiCad nicht. Es liest deshalb die Einstellung von KiCad selbst. Mit der Umgebungsvariablen und der Einstellungsdatei schaltet der Nutzer die Sprache um, ohne KiCad zu ändern.
 
-Kommentar: [Claude] Am 15.12.2026 ergänzt. Offen: Sobald das Plugin ein Einstellungsfenster hat, soll es die Sprache dort anbieten und in ``dentiler.json`` schreiben.
+Kommentar: [Claude] Am 15.12.2026 ergänzt. Erledigt am 20.12.2026: Das Einstellungsfenster (Aktion "DenTiler settings" und Knopf "Einstellungen..." im Fenster von "Place footprints") bietet die Sprache an und schreibt sie in ``dentiler.json``.
 <<<
 RELATIONS:
 - TYPE: Parent
