@@ -521,19 +521,24 @@ STATUS: Agreed
 STAGE: Later
 TITLE: Further sources for the area
 STATEMENT: >>>
-The plugin must also support the sources component class and design block in rule areas according to [LINK: PLA-020].
+The plugin must also support the source design block in rule areas according to [LINK: PLA-020].
 <<<
 RATIONALE: >>>
-The IPC API of KiCad 10 does not provide the component class of a footprint. The plugin would have to determine it from the project files or wait for a later API.
+Design blocks are reused circuit parts whose footprints the user wants to keep together.
+<<<
+COMMENT: >>>
+[Claude] On 20.12.2026 the source component class was removed for now: component classes are a grouping with little relation to placement.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Weitere Quellen für den Bereich
 
-Aussage: Das Plugin muss in Regelflächen nach [LINK: PLA-020] auch die Quellen Bauteilklasse und Design Block unterstützen.
+Aussage: Das Plugin muss in Regelflächen nach [LINK: PLA-020] auch die Quelle Design Block unterstützen.
 
-Begründung: Die IPC-API von KiCad 10 nennt die Bauteilklasse eines Footprints nicht. Das Plugin müsste sie aus den Projektdateien ermitteln oder auf eine spätere API warten.
+Begründung: Design Blocks sind wiederverwendete Schaltungsteile, deren Bauteile der Nutzer beieinander halten will.
+
+Kommentar: [Claude] Am 20.12.2026 die Quelle Bauteilklasse vorerst gestrichen: Bauteilklassen sind eine Gruppierung, die wenig mit der Platzierung zu tun hat.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -647,19 +652,19 @@ STATUS: Agreed
 STAGE: Base
 TITLE: Footprints of a schematic sheet
 STATEMENT: >>>
-The plugin must place footprints that lie in the same hierarchical schematic sheet close together as a group on the board.
+The plugin must place footprints that lie in the same hierarchical schematic sheet close together as a group on the board. If the IPC API provides the KiCad groups of the board, the plugin must also place footprints of the same group close together; otherwise it ignores groups.
 <<<
 COMMENT: >>>
-[Claude] Checked: KiCad 10.0.8 leaves the sheet name of a footprint empty; the plugin resolves the sheet from symbol_path and the schematic files. Decided on 20.12.2026: component classes are a grouping with little relation to placement; the plugin does not treat them as belonging together. Open: Should the plugin treat KiCad groups as belonging together? The first placement core does so.
+[Claude] Checked: KiCad 10.0.8 leaves the sheet name of a footprint empty; the plugin resolves the sheet from symbol_path and the schematic files. Decided on 20.12.2026: component classes are a grouping with little relation to placement; the plugin does not treat them as belonging together. Groups count if the IPC API provides them (decided on 20.12.2026).
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Bauteile eines Schaltplanblatts
 
-Aussage: Das Plugin muss Bauteile, die im selben hierarchischen Schaltplanblatt liegen, auf der Platine als Gruppe beieinander platzieren.
+Aussage: Das Plugin muss Bauteile, die im selben hierarchischen Schaltplanblatt liegen, auf der Platine als Gruppe beieinander platzieren. Liefert die IPC-API die Gruppen der Platine in KiCad, muss es auch Bauteile derselben Gruppe beieinander platzieren; sonst übergeht es Gruppen.
 
-Kommentar: [Claude] Geprüft: KiCad 10.0.8 lässt den Blattnamen eines Footprints leer; das Plugin löst das Blatt über symbol_path und die Schaltplandateien auf. Am 20.12.2026 entschieden: Bauteilklassen sind eine Gruppierung, die wenig mit der Platzierung zu tun hat; das Plugin wertet sie nicht als Zusammengehörigkeit. Offen: Soll das Plugin die Gruppen von KiCad als Zusammengehörigkeit werten? Der erste Platzierungs-Kern tut das.
+Kommentar: [Claude] Geprüft: KiCad 10.0.8 lässt den Blattnamen eines Footprints leer; das Plugin löst das Blatt über symbol_path und die Schaltplandateien auf. Am 20.12.2026 entschieden: Bauteilklassen sind eine Gruppierung, die wenig mit der Platzierung zu tun hat; das Plugin wertet sie nicht als Zusammengehörigkeit. Gruppen zählen, wenn die IPC-API sie liefert (am 20.12.2026 entschieden).
 <<<
 RELATIONS:
 - TYPE: Parent

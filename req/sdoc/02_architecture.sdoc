@@ -81,7 +81,7 @@ RATIONALE: >>>
 Placement is as compute-intensive as path finding. Rust offers the speed needed for it.
 <<<
 COMMENT: >>>
-[Claude] Merged from DiggerRouter ARCH-003 and ARCH-013 on 14.12.2026. ARCH-013 planned placement as a module in the routing core of DiggerRouter. DenTiler is a repository of its own with a core of its own. Open: Should DenTiler and DiggerRouter share the board model as a common Rust library so that DenTiler can estimate routability with the path finder?
+[Claude] Merged from DiggerRouter ARCH-003 and ARCH-013 on 14.12.2026. ARCH-013 planned placement as a module in the routing core of DiggerRouter. DenTiler is a repository of its own with a core of its own. Decided on 20.12.2026: DenTiler and DiggerRouter share the board model as a common Rust library. It lives as a crate of its own in the Cargo workspace of DiggerRouter and DenTiler includes it as a Git dependency pinned to a tag. Following the single responsibility principle, the crate contains only the board model, no routing and no placement logic.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
@@ -92,7 +92,7 @@ Aussage: Das Plugin muss die Platzierung der Bauteile in einem Platzierungs-Kern
 
 Begründung: Die Platzierung ist rechenintensiv wie die Wegsuche. Rust bietet dafür die nötige Geschwindigkeit.
 
-Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter ARCH-003 und ARCH-013 zusammengeführt. ARCH-013 sah die Platzierung als Modul im Routing-Kern von DiggerRouter vor. DenTiler ist ein eigenes Repository mit eigenem Kern. Offen: Sollen DenTiler und DiggerRouter das Modell der Platine als gemeinsame Rust-Bibliothek teilen, damit DenTiler die Routbarkeit mit der Wegsuche schätzen kann?
+Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter ARCH-003 und ARCH-013 zusammengeführt. ARCH-013 sah die Platzierung als Modul im Routing-Kern von DiggerRouter vor. DenTiler ist ein eigenes Repository mit eigenem Kern. Am 20.12.2026 entschieden: DenTiler und DiggerRouter teilen das Modell der Platine als gemeinsame Rust-Bibliothek. Sie liegt als eigenes Crate im Cargo-Workspace von DiggerRouter, DenTiler bindet sie als Git-Abhängigkeit auf ein Tag ein. Nach dem Single-Responsibility-Prinzip enthält das Crate nur das Platinenmodell, keine Routing- und keine Platzierungslogik.
 <<<
 RELATIONS:
 - TYPE: Parent
