@@ -2,21 +2,26 @@
 
 The settings live in the section ``placement`` of the file ``dentiler.json``
 in the KiCad configuration directory, next to the language (ARCH-012). Values
-that are missing or unusable get their default. A settings window follows
-with the footprint list (PCB-003).
+that are missing or unusable get their default. The settings window
+(``settings_dialog.py``) edits both and writes them back with
+``save_settings``; other entries of the file stay as they are.
 
 Example::
 
     {"placement": {"grid": 0.25, "rotation_step": 90, "spacing": 0.5}}
 
-@relation(PLA-022, PLA-023, PLA-032, PLA-036, PLA-037, scope=file)
+@relation(ARCH-012, PLA-022, PLA-023, PLA-032, PLA-036, PLA-037, scope=file)
 """
 
 from __future__ import annotations
 
+import json
+import os
+import tempfile
 from pathlib import Path
 
 from . import i18n
+from .i18n import _
 
 #: Defaults. ``grid`` and ``spacing`` in mm, ``rotation_step`` in degrees
 #: (0 forbids rotating), ``time_limit`` in seconds.
@@ -40,17 +45,105 @@ def _number(value, default: float, minimum: float, maximum: float | None = None)
     return float(value)
 
 
+#: Values of ``language`` the settings window offers; ``auto`` follows KiCad.
+LANGUAGE_CHOICES = ["auto", "en", "de"]
+
+
+class SettingsError(Exception):
+    """The settings file cannot be written."""
+
+
+def _config_dir(config_dir: Path | None) -> Path | None:
+    return config_dir if config_dir is not None else i18n.kicad_config_dir()
+
+
+def existing_settings_file(config_dir: Path | None = None) -> Path | None:
+    """The settings file in use: in the versioned directory or one level above."""
+    directory = _config_dir(config_dir)
+    if directory is None:
+        return None
+    for candidate in (directory / i18n.SETTINGS_FILE, directory.parent / i18n.SETTINGS_FILE):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def settings_file(config_dir: Path | None = None) -> Path | None:
+    """File the settings are written to.
+
+    An existing file is kept where it is. A new one goes next to the version
+    folder (``~/.config/kicad/dentiler.json``), so that it survives an update
+    of KiCad.
+    """
+    existing = existing_settings_file(config_dir)
+    if existing is not None:
+        return existing
+    directory = _config_dir(config_dir)
+    if directory is None:
+        return None
+    if i18n._version_key(directory.name):
+        return directory.parent / i18n.SETTINGS_FILE
+    return directory / i18n.SETTINGS_FILE
+
+
+def read_settings(config_dir: Path | None = None) -> dict:
+    """Whole content of the settings file, empty if there is none."""
+    path = existing_settings_file(config_dir)
+    return i18n._read_json(path) if path is not None else {}
+
+
+def language_setting(data: dict) -> str:
+    """Entry ``language`` of the file as one of ``LANGUAGE_CHOICES``."""
+    code = i18n.normalize(str(data.get("language") or "")) if isinstance(data, dict) else None
+    return code if code in LANGUAGE_CHOICES else "auto"
+
+
+def save_settings(
+    placement: dict,
+    language: str,
+    config_dir: Path | None = None,
+) -> Path:
+    """Writes the placement settings and the language into ``dentiler.json``.
+
+    Entries the window does not know stay as they are. The file is replaced
+    in one step, so an interrupted write never leaves half a file.
+
+    @relation(ARCH-012, scope=function)
+    """
+    path = settings_file(config_dir)
+    if path is None:
+        raise SettingsError(_("The KiCad configuration directory was not found."))
+    data = read_settings(config_dir)
+    section = data.get("placement") if isinstance(data.get("placement"), dict) else {}
+    clean = placement_settings(data={"placement": placement})
+    weights = section.get("weights") if isinstance(section.get("weights"), dict) else {}
+    # Merge the weights too, so unknown weights stay.
+    clean["weights"] = {**weights, **clean["weights"]}
+    section.update(clean)
+    data["placement"] = section
+    data["language"] = language if language in LANGUAGE_CHOICES else "auto"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle, temporary = tempfile.mkstemp(prefix=".dentiler-", suffix=".json", dir=path.parent)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as stream:
+                json.dump(data, stream, indent=2, ensure_ascii=False)
+                stream.write("\n")
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+    except OSError as error:
+        raise SettingsError(
+            _("The settings cannot be saved to {path}: {error}").format(path=path, error=error)
+        ) from error
+    return path
+
+
 def placement_settings(config_dir: Path | None = None, data: dict | None = None) -> dict:
     """Settings of the placement with defaults for missing values."""
     if data is None:
-        directory = config_dir if config_dir is not None else i18n.kicad_config_dir()
-        data = {}
-        if directory is not None:
-            # The file may lie in the versioned directory or one level above.
-            for candidate in (directory / i18n.SETTINGS_FILE, directory.parent / i18n.SETTINGS_FILE):
-                if candidate.is_file():
-                    data = i18n._read_json(candidate)
-                    break
+        data = read_settings(config_dir)
     section = data.get("placement") if isinstance(data, dict) else None
     section = section if isinstance(section, dict) else {}
     weights = section.get("weights") if isinstance(section.get("weights"), dict) else {}
