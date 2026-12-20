@@ -175,6 +175,9 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
     widest = max(label.GetBestSize().width for label in labels)
     for label in labels:
         label.SetMinSize((widest, -1))
+    broadest = max(control.GetBestSize().width for control in controls.values())
+    for control in controls.values():
+        control.SetMinSize((broadest, -1))
 
     language_box = wx.StaticBoxSizer(wx.VERTICAL, dialog, _("Language"))
     language_choice = wx.Choice(
