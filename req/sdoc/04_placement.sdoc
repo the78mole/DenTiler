@@ -380,19 +380,19 @@ STATUS: Agreed
 STAGE: Base
 TITLE: Grid
 STATEMENT: >>>
-The plugin must put the origin of every placed footprint on a grid set by the user.
+The plugin must put the origin of every placed footprint on a grid set by the user. By default it must use the grid set in the PCB editor if the IPC API provides it, otherwise 0.5 mm.
 <<<
 COMMENT: >>>
-[Claude] Open: Which default? Proposal: the grid set in the PCB editor if the IPC API provides it, otherwise 0.5 mm.
+[Claude] Default decided on 20.12.2026. The IPC API of KiCad 10 (kicad-python 0.9.3) only provides the grid origin, not the grid size, so the plugin currently falls back to 0.5 mm.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Raster
 
-Aussage: Das Plugin muss den Ursprung jedes platzierten Bauteils auf ein Raster setzen, das der Nutzer einstellt.
+Aussage: Das Plugin muss den Ursprung jedes platzierten Bauteils auf ein Raster setzen, das der Nutzer einstellt. Voreingestellt muss es das Raster des PCB-Editors verwenden, falls die IPC-API es liefert, sonst 0,5 mm.
 
-Kommentar: [Claude] Offen: Welche Voreinstellung? Vorschlag: das Raster, das im PCB-Editor eingestellt ist, falls die IPC-API es liefert, sonst 0,5 mm.
+Kommentar: [Claude] Voreinstellung am 20.12.2026 entschieden. Die IPC-API von KiCad 10 (kicad-python 0.9.3) liefert nur den Rasterursprung, nicht die Rastergröße. Das Plugin nimmt deshalb vorerst 0,5 mm.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -650,7 +650,7 @@ STATEMENT: >>>
 The plugin must place footprints that lie in the same hierarchical schematic sheet close together as a group on the board.
 <<<
 COMMENT: >>>
-[Claude] To be checked: Does the IPC API of KiCad 10 provide the sheet path of a footprint? Open: Should the plugin also treat KiCad groups and component classes as belonging together?
+[Claude] Checked: KiCad 10.0.8 leaves the sheet name of a footprint empty; the plugin resolves the sheet from symbol_path and the schematic files. Open: Should the plugin also treat KiCad groups and component classes as belonging together?
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
@@ -659,7 +659,7 @@ Titel: Bauteile eines Schaltplanblatts
 
 Aussage: Das Plugin muss Bauteile, die im selben hierarchischen Schaltplanblatt liegen, auf der Platine als Gruppe beieinander platzieren.
 
-Kommentar: [Claude] Zu prüfen: Liefert die IPC-API von KiCad 10 den Blattpfad eines Footprints? Offen: Soll das Plugin auch die Gruppen von KiCad und die Bauteilklassen als Zusammengehörigkeit werten?
+Kommentar: [Claude] Geprüft: KiCad 10.0.8 lässt den Blattnamen eines Footprints leer; das Plugin löst das Blatt über symbol_path und die Schaltplandateien auf. Offen: Soll das Plugin auch die Gruppen von KiCad und die Bauteilklassen als Zusammengehörigkeit werten?
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -842,19 +842,19 @@ STATUS: Agreed
 STAGE: Base
 TITLE: Showing progress
 STATEMENT: >>>
-During a placement, the plugin must show the progress, and the user must be able to keep working in the PCB editor.
+During a placement, the plugin must show a status window with the progress in percent, and the user must be able to keep working in the PCB editor. The PCB editor need not show intermediate states.
 <<<
 COMMENT: >>>
-[Claude] Open: Should the PCB editor show intermediate states during placement? This is illustrative, but costs time and, depending on the implementation, fills the undo list.
+[Claude] Decided on 20.12.2026: a status window with percent progress is enough; intermediate states in the PCB editor would cost time and could fill the undo list.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Fortschritt anzeigen
 
-Aussage: Während einer Platzierung muss das Plugin den Fortschritt anzeigen, und der Nutzer muss im PCB-Editor weiterarbeiten können.
+Aussage: Während einer Platzierung muss das Plugin ein Statusfenster mit dem Fortschritt in Prozent zeigen, und der Nutzer muss im PCB-Editor weiterarbeiten können. Zwischenstände muss der PCB-Editor nicht zeigen.
 
-Kommentar: [Claude] Offen: Soll der PCB-Editor während der Platzierung Zwischenstände zeigen? Das ist anschaulich, kostet aber Zeit und füllt je nach Umsetzung die Undo-Liste.
+Kommentar: [Claude] Am 20.12.2026 entschieden: Ein Statusfenster mit Prozentangabe genügt. Zwischenstände im PCB-Editor kosten Zeit und könnten die Undo-Liste füllen.
 <<<
 RELATIONS:
 - TYPE: Parent
