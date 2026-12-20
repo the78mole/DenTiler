@@ -8,7 +8,7 @@ action "Place footprints".
 The fields are described in ``FIELDS`` so that converting between the
 settings and the values of the window can be tested without wxPython.
 
-@relation(ARCH-010, ARCH-012, PLA-022, PLA-023, PLA-032, PLA-036, PLA-037, scope=file)
+@relation(ARCH-010, ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-032, PLA-036, PLA-037, scope=file)
 """
 
 from __future__ import annotations
@@ -45,13 +45,19 @@ FIELDS = [
     Field(("spacing",), 0.0, 50.0, 0.1, 3),
     Field(("time_limit",), 0.5, 3600.0, 1.0, 1),
     Field(("seed",), 0, 2**31 - 1, 1, 0),
+    Field(("lead_length",), 0.0, 20.0, 0.1, 2),
     Field(("weights", "wirelength"), 0.0, 100.0, 0.1, 2),
     Field(("weights", "grouping"), 0.0, 100.0, 0.1, 2),
+    Field(("weights", "side"), 0.0, 1000.0, 1.0, 1),
     Field(("zone_net_weight",), 0.0, 10.0, 0.05, 2),
 ]
 
 #: Fields shown under "Weights", the others under "Placement".
-WEIGHT_KEYS = {"weights.wirelength", "weights.grouping", "zone_net_weight"}
+WEIGHT_KEYS = {"weights.wirelength", "weights.grouping", "weights.side", "zone_net_weight"}
+
+#: Settings of the window that are no numbers: the switch for flipping and
+#: the preferred side (PLA-021, PLA-029).
+CHOICE_KEYS = ("flip", "preferred_side")
 
 
 def field_label(key: str) -> str:
@@ -61,6 +67,8 @@ def field_label(key: str) -> str:
         "spacing": _("Spacing between courtyards"),
         "time_limit": _("Time limit"),
         "seed": _("Random seed"),
+        "lead_length": _("Lead length of through-hole parts"),
+        "weights.side": _("Footprint on the other side"),
         "weights.wirelength": _("Wire length"),
         "weights.grouping": _("Grouping by sheet and group"),
         "zone_net_weight": _("Nets on copper zones"),
@@ -68,7 +76,14 @@ def field_label(key: str) -> str:
 
 
 def field_unit(key: str) -> str:
-    return {"grid": "mm", "rotation_step": "°", "spacing": "mm", "time_limit": "s"}.get(key, "")
+    return {
+        "grid": "mm",
+        "rotation_step": "°",
+        "spacing": "mm",
+        "time_limit": "s",
+        "lead_length": "mm",
+        "weights.side": "mm",
+    }.get(key, "")
 
 
 def field_help(key: str) -> str:
@@ -78,10 +93,22 @@ def field_help(key: str) -> str:
         "spacing": _("Free distance kept between the courtyards of two footprints."),
         "time_limit": _("The placement stops after this time and reports the footprints it could not place."),
         "seed": _("The same seed on the same board gives the same result."),
+        "lead_length": _(
+            "How far the leads of through-hole footprints stick out on the other side. "
+            "They must fit under the height areas there."
+        ),
+        "weights.side": _(
+            "Cost of one footprint on the side that is not preferred, as wire length. "
+            "Only counts if flipping is allowed."
+        ),
         "weights.wirelength": _("How much a short ratsnest counts."),
         "weights.grouping": _("How much it counts that footprints of one sheet or group stay together."),
         "zone_net_weight": _("Weight of nets connected through a copper zone, such as GND, relative to other nets."),
     }[key]
+
+
+def side_label(code: str) -> str:
+    return {"top": _("Top"), "bottom": _("Bottom"), "none": _("No preference")}[code]
 
 
 def language_label(code: str) -> str:
@@ -100,9 +127,14 @@ def form_values(placement: dict) -> dict[str, float]:
     return values
 
 
-def placement_from_form(values: dict[str, float]) -> dict:
+def form_choices(placement: dict) -> dict:
+    """Switch for flipping and preferred side for the window."""
+    return {key: placement[key] for key in CHOICE_KEYS}
+
+
+def placement_from_form(values: dict[str, float], choices: dict | None = None) -> dict:
     """Placement settings from the values of the window."""
-    placement: dict = {}
+    placement: dict = dict(choices or {})
     for field in FIELDS:
         value = values[field.key]
         value = int(round(value)) if field.digits == 0 else float(value)
@@ -181,6 +213,24 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
     outer.Add(group(_("Placement"), placement_keys), 0, wx.EXPAND | wx.ALL, 8)
     outer.Add(group(_("Weights"), weight_keys), 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
+    sides_box = wx.StaticBoxSizer(wx.VERTICAL, dialog, _("Sides"))
+    flip_box = wx.CheckBox(sides_box.GetStaticBox(), label=_("Allow flipping SMD footprints to the other side"))
+    flip_box.SetToolTip(
+        _(
+            "Through-hole footprints change sides only if their field DT_Side allows it. "
+            "Flipping needs KiCad 10.0.6 or later."
+        )
+    )
+    sides_box.Add(flip_box, 0, wx.ALL, 6)
+    side_row = wx.BoxSizer(wx.HORIZONTAL)
+    side_text = wx.StaticText(sides_box.GetStaticBox(), label=_("Preferred side"))
+    side_choice = wx.Choice(sides_box.GetStaticBox(), choices=[side_label(code) for code in settings.SIDE_CHOICES])
+    side_choice.SetToolTip(_("Footprints that may lie on both sides go here unless the other side is much better."))
+    side_row.Add(side_text, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
+    side_row.Add(side_choice, 1, wx.EXPAND)
+    sides_box.Add(side_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
+    outer.Add(sides_box, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
     # Both groups get the same label column, so the fields line up.
     widest = max(label.GetBestSize().width for label in labels)
     for label in labels:
@@ -213,6 +263,9 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
     def fill(placement: dict) -> None:
         for key, value in form_values(placement).items():
             controls[key].SetValue(value)
+        choices = form_choices(placement)
+        flip_box.SetValue(bool(choices["flip"]))
+        side_choice.SetSelection(settings.SIDE_CHOICES.index(choices["preferred_side"]))
 
     fill(current)
     original = form_values(current)
@@ -239,7 +292,11 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
             values = keep_untouched(original, shown, edited)
             chosen = settings.LANGUAGE_CHOICES[language_choice.GetSelection()]
             try:
-                settings.save_settings(placement_from_form(values), chosen, config_dir)
+                choices = {
+                    "flip": flip_box.GetValue(),
+                    "preferred_side": settings.SIDE_CHOICES[side_choice.GetSelection()],
+                }
+                settings.save_settings(placement_from_form(values, choices), chosen, config_dir)
             except settings.SettingsError as error:
                 wx.MessageBox(str(error), "DenTiler", wx.OK | wx.ICON_ERROR, dialog)
                 continue

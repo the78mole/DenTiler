@@ -51,6 +51,7 @@ def make_footprint(
     courtyard: tuple[float, float, float, float] | None = (-2, -1, 2, 1),
     height: str | None = None,
     tht: bool = False,
+    side: str | None = None,
 ) -> FootprintInstance:
     """Footprint built at the origin and then moved and rotated like KiCad does."""
     fp = FootprintInstance()
@@ -75,6 +76,11 @@ def make_footprint(
         field = Field()
         field.name = bm.HEIGHT_FIELD
         field.text.value = height
+        fp.definition.add_item(field)
+    if side is not None:
+        field = Field()
+        field.name = bm.SIDE_FIELD
+        field.text.value = side
         fp.definition.add_item(field)
     fp.position = Vector2.from_xy_mm(x, y)
     fp.orientation = Angle.from_degrees(rotation)
@@ -173,6 +179,23 @@ def test_footprint_in_local_coordinates():
     assert model["height"] == 3.0
     assert model["sheet"] == "/Power/" and model["groups"] == ["grp"] and model["routed"] is True
     assert model["tht"] is False and model["side"] == "top"
+    assert model["side_rule"] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [("top", "top"), (" Bottom ", "bottom"), ("B.Cu", "bottom"), ("both", "both"), ("beide", "both"), ("", None),
+     ("sideways", None), (None, None)],
+)
+def test_side_field(text, rule):
+    """@relation(PLA-027, scope=function)"""
+    assert bm.parse_side(text) == rule
+
+
+def test_side_field_in_model():
+    """@relation(PLA-027, scope=function)"""
+    fp = make_footprint("k9", "J9", 0, 0, side="bottom", tht=True, pads=[(0, 0, "A")])
+    assert bm.footprint_model(fp, None, [], False)["side_rule"] == "bottom"
 
 
 def test_through_hole_and_missing_courtyard():
@@ -292,6 +315,12 @@ class FakeBoard:
     def update_items(self, items):
         self.calls.append(("update", [item.id.value for item in items]))
 
+    def flip_items(self, items):
+        self.calls.append(("flip", [item.id.value for item in items]))
+        for item in items:
+            item.layer = BoardLayer.BL_B_Cu if item.layer == BoardLayer.BL_F_Cu else BoardLayer.BL_F_Cu
+        return [item for item in items if item.id.value != "refuse"]
+
     def push_commit(self, commit, message):
         self.calls.append(("push", message))
 
@@ -318,6 +347,38 @@ def test_placements_are_one_commit():
     pad = fp.definition.pads[0].position
     assert (pad.x, pad.y) == (12_500_000, 6_000_000)
     assert bm.apply_placements(FakeBoard(), {}, [], "x") == 0
+
+
+def test_flips_are_in_the_same_commit():
+    """@relation(PLA-021, PLA-040, scope=function)"""
+    stay = make_footprint("k7", "R7", 0, 0)
+    flip = make_footprint("k8", "R8", 0, 0)
+    board = FakeBoard()
+    placements = [
+        {"id": "k7", "position": [1.0, 1.0], "rotation": 0.0, "side": "top", "flipped": False},
+        {"id": "k8", "position": [2.0, 2.0], "rotation": 180.0, "side": "bottom", "flipped": True},
+    ]
+    assert bm.apply_placements(board, {"k7": stay, "k8": flip}, placements, "DenTiler") == 2
+    assert board.calls == ["begin", ("flip", ["k8"]), ("update", ["k7", "k8"]), ("push", "DenTiler")]
+    assert flip.layer == BoardLayer.BL_B_Cu and flip.orientation.degrees == 180.0
+
+
+def test_refused_flip_drops_the_commit():
+    """@relation(PLA-040, scope=function)"""
+    refuse = make_footprint("refuse", "R9", 0, 0)
+    board = FakeBoard()
+    placements = [{"id": "refuse", "position": [1.0, 1.0], "rotation": 0.0, "flipped": True}]
+    with pytest.raises(RuntimeError, match="R9"):
+        bm.apply_placements(board, {"refuse": refuse}, placements, "DenTiler")
+    assert board.calls[-1] == "drop"
+
+
+def test_can_flip_needs_kicad_10_0_6():
+    """@relation(PLA-021, scope=function)"""
+    assert bm.can_flip(FakeBoard(), (10, 0, 6))
+    assert not bm.can_flip(FakeBoard(), (10, 0, 5))
+    assert not bm.can_flip(FakeBoard(), None)
+    assert not bm.can_flip(object(), (10, 0, 8))
 
 
 # --- schematic ----------------------------------------------------------------
@@ -362,7 +423,7 @@ def test_settings_defaults_and_overrides(tmp_path):
         data={"placement": {"grid": 0.25, "rotation_step": 0, "weights": {"grouping": 2}, "seed": 7}}
     )
     assert custom["grid"] == 0.25 and custom["rotation_step"] == 0.0 and custom["seed"] == 7
-    assert custom["weights"] == {"wirelength": 1.0, "grouping": 2.0}
+    assert custom["weights"] == {"wirelength": 1.0, "grouping": 2.0, "side": 10.0}
     broken = settings.placement_settings(data={"placement": {"grid": -1, "rotation_step": 400, "seed": True, "spacing": "x"}})
     assert broken["grid"] == 0.5 and broken["rotation_step"] == 90.0 and broken["seed"] == 1 and broken["spacing"] == 0.5
     (tmp_path / "dentiler.json").write_text('{"placement": {"grid": 1.27}}', encoding="utf-8")

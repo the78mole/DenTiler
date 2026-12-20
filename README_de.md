@@ -22,9 +22,9 @@ KiCad-MCP-Server [KopperDigger](https://github.com/the78mole/KopperDigger).
 **Stand:** Erster lauffähiger Platzierungs-Kern. Die Aktion "Place
 footprints" platziert Bauteile überlappungsfrei innerhalb der Platinenkontur,
 beachtet gesperrte Bauteile, Sperr- und Platzierungsregelflächen,
-Höhenbereiche und das Raster und verkürzt die Verbindungen. Vieles fehlt
-noch, etwa die Bauteilliste, das Wenden auf die andere Seite und der
-Probelauf mit DiggerRouter. Was DenTiler können soll, beschreiben die
+Höhenbereiche und das Raster und verkürzt die Verbindungen. Wenn erlaubt,
+wendet sie Bauteile auf die andere Seite. Vieles fehlt noch, etwa die
+Bauteilliste und der Probelauf mit DiggerRouter. Was DenTiler können soll, beschreiben die
 [Anforderungen](https://the78mole.github.io/DenTiler/requirements/). Der erste
 Entwurf stammt aus DiggerRouter
 ([Pull Request #42](https://github.com/the78mole/DiggerRouter/pull/42)).
@@ -81,19 +81,29 @@ Was die Platzierung bisher berücksichtigt:
 - Höhenbereiche: geschlossene Flächen auf den Benutzerlagen `DT.MaxH.Top` und
   `DT.MaxH.Bot` mit einem Text wie `3mm` darin; die Höhe eines Bauteils
   steht in seinem Feld `DT_Height`. Bauteile ohne Höhe bleiben aus
-  Höhenbereichen heraus.
+  Höhenbereichen heraus. Die Beinchen von Durchsteckbauteilen müssen unter
+  die Höhenbereiche der Gegenseite passen (Einstellung `lead_length`, 1,5 mm).
 - Ursprung auf dem Raster, Drehung in Schritten von 90 Grad.
+- Seiten: In der Voreinstellung bleibt jedes Bauteil auf seiner Seite. In den
+  Einstellungen lässt sich das Wenden von SMD-Bauteilen erlauben und eine
+  Vorzugsseite wählen (voreingestellt oben); auf die andere Seite kommt ein
+  Bauteil nur, wenn es dort deutlich besser ist. Das Footprint-Feld
+  `DT_Side` (`top`, `bottom` oder `both`) legt die Seite eines einzelnen
+  Bauteils fest und ist der einzige Weg, ein Durchsteckbauteil die Seite
+  wechseln zu lassen. Wenden geht erst ab KiCad 10.0.6.
 
 Der Knopf **Einstellungen...** im Fenster von **Place footprints** oder die
 Aktion **DenTiler settings** (Werkzeuge > Externe Plugins) öffnet das
 Einstellungsfenster: Raster, Drehschritt, Abstand, Zeitlimit, Startwert für
-Zufall, die Gewichte und die Sprache. Es schreibt sie in den Abschnitt
+Zufall, Beinchenlänge, die Gewichte, das Wenden, die Vorzugsseite und die
+Sprache. Es schreibt sie in den Abschnitt
 `placement` von `dentiler.json` (siehe [Sprache](#sprache)). Die Datei lässt
 sich auch von Hand bearbeiten; alle Einträge sind optional:
 
 ```json
 {"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
-               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3}}}
+               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3, "side": 10},
+               "flip": false, "preferred_side": "top", "lead_length": 1.5}}
 ```
 
 `grid` und `spacing` in mm, `rotation_step` in Grad (0 verbietet das Drehen),

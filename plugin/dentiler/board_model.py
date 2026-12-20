@@ -5,7 +5,7 @@ the footprint origin with the rotation taken out (see ``core/src/model.rs``).
 The helpers at the top work on plain numbers and can be tested without KiCad;
 :func:`read_board` connects them to kicad-python.
 
-@relation(ARCH-001, ARCH-007, PLA-002, PLA-005, PLA-012, PLA-013, PLA-020, PLA-025, PLA-026, PLA-033, scope=file)
+@relation(ARCH-001, ARCH-007, PLA-002, PLA-005, PLA-012, PLA-013, PLA-020, PLA-021, PLA-025, PLA-026, PLA-027, PLA-033, scope=file)
 """
 
 from __future__ import annotations
@@ -22,6 +22,17 @@ NM = 1_000_000
 
 #: Name of the footprint field with the height (PLA-026).
 HEIGHT_FIELD = "DT_Height"
+
+#: Name of the footprint field with the allowed sides (PLA-027).
+SIDE_FIELD = "DT_Side"
+
+#: Values of ``DT_Side`` and what they mean. Case does not matter.
+_SIDE_WORDS = {
+    "top": "top", "front": "top", "f": "top", "f.cu": "top", "oben": "top", "oberseite": "top",
+    "bottom": "bottom", "back": "bottom", "b": "bottom", "b.cu": "bottom", "unten": "bottom",
+    "unterseite": "bottom",
+    "both": "both", "any": "both", "beide": "both",
+}
 
 #: Names of the user layers with height areas (PLA-025).
 HEIGHT_LAYERS = {"top": "DT.MaxH.Top", "bottom": "DT.MaxH.Bot"}
@@ -146,6 +157,13 @@ def parse_length(text: str | None) -> float | None:
         return None
     value = float(match.group(1).replace(",", "."))
     return round(value * _UNITS[match.group(2).lower() if match.group(2) else None], 6)
+
+
+def parse_side(text: str | None) -> str | None:
+    """Reads ``DT_Side``: ``top``, ``bottom`` or ``both``; ``None`` if empty or unknown."""
+    if text is None:
+        return None
+    return _SIDE_WORDS.get(str(text).strip().lower())
 
 
 def bbox(points: Iterable[Point]) -> dict | None:
@@ -283,6 +301,7 @@ def footprint_model(footprint: Any, sheet: str | None, groups: list[str], routed
         "groups": groups,
         "height": parse_length(field_value(footprint, HEIGHT_FIELD)),
         "routed": routed,
+        "side_rule": parse_side(field_value(footprint, SIDE_FIELD)),
     }
 
 
@@ -532,26 +551,42 @@ def read_board(board: Any, zone_net_weight: float = 0.2) -> tuple[dict, dict[str
     return model, by_id
 
 
+def can_flip(board: Any, version: tuple[int, int, int] | None) -> bool:
+    """Can the plugin flip footprints? The API offers it from KiCad 10.0.6 on (PLA-021)."""
+    return hasattr(board, "flip_items") and version is not None and version >= (10, 0, 6)
+
+
 def apply_placements(board: Any, footprints: dict[str, Any], placements: list[dict], message: str) -> int:
-    """Moves the footprints in one commit, so one undo step reverts all (PLA-040)."""
+    """Flips and moves the footprints in one commit, so one undo step reverts all (PLA-040).
+
+    Footprints that change sides are flipped left/right by KiCad first; that
+    mirrors their pads and graphics. Position and orientation are set
+    afterwards, so the flip direction does not matter.
+    """
     from kipy.geometry import Angle, Vector2
 
-    changed = []
+    chosen = []
     for placement in placements:
         footprint = footprints.get(placement["id"])
-        if footprint is None or footprint.locked:
-            continue
-        x, y = placement["position"]
-        footprint.position = Vector2.from_xy(round(x * NM), round(y * NM))
-        footprint.orientation = Angle.from_degrees(placement["rotation"])
-        changed.append(footprint)
-    if not changed:
+        if footprint is not None and not footprint.locked:
+            chosen.append((footprint, placement))
+    if not chosen:
         return 0
     commit = board.begin_commit()
     try:
-        board.update_items(changed)
+        to_flip = [footprint for footprint, placement in chosen if placement.get("flipped")]
+        if to_flip:
+            flipped = {item.id.value for item in board.flip_items(to_flip)}
+            missing = [footprint.reference_field.text.value for footprint in to_flip if footprint.id.value not in flipped]
+            if missing:
+                raise RuntimeError("KiCad did not flip: " + ", ".join(missing))
+        for footprint, placement in chosen:
+            x, y = placement["position"]
+            footprint.position = Vector2.from_xy(round(x * NM), round(y * NM))
+            footprint.orientation = Angle.from_degrees(placement["rotation"])
+        board.update_items([footprint for footprint, _ in chosen])
     except Exception:
         board.drop_commit(commit)
         raise
     board.push_commit(commit, message)
-    return len(changed)
+    return len(chosen)

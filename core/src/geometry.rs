@@ -42,6 +42,13 @@ impl Point {
             y: self.y * cos - self.x * sin,
         }
     }
+
+    /// Mirrors at the x axis. Local coordinates of a footprint flipped to the
+    /// other side of the board, whichever direction KiCad flips it in: the
+    /// direction only changes the orientation.
+    pub fn mirror_y(self) -> Point {
+        Point::new(self.x, -self.y)
+    }
 }
 
 impl std::ops::Add for Point {
@@ -152,6 +159,11 @@ impl Rect {
             && point.x <= self.max.x + EPS
             && point.y >= self.min.y - EPS
             && point.y <= self.max.y + EPS
+    }
+
+    /// The rectangle mirrored at the x axis (see [`Point::mirror_y`]).
+    pub fn mirror_y(&self) -> Rect {
+        Rect::new(self.min.mirror_y(), self.max.mirror_y())
     }
 
     /// Bounding box of this rectangle after rotating it around the origin and

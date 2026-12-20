@@ -27,6 +27,7 @@ fn fp(id: &str, x: f64, y: f64, w: f64, h: f64) -> Footprint {
         groups: Vec::new(),
         height: None,
         routed: false,
+        side_rule: None,
     }
 }
 
@@ -72,10 +73,12 @@ fn final_states(request: &PlaceRequest, result: &PlaceResult) -> Vec<State> {
                 Some(p) => State {
                     position: Point::new(p.position[0], p.position[1]),
                     rotation: p.rotation,
+                    side: p.side,
                 },
                 None => State {
                     position: fp.position,
                     rotation: fp.rotation,
+                    side: fp.side,
                 },
             },
         )
@@ -89,8 +92,7 @@ fn rect_of(request: &PlaceRequest, states: &[State], id: &str) -> Rect {
         .iter()
         .position(|f| f.id == id)
         .unwrap();
-    request.board.footprints[i]
-        .courtyard
+    local_courtyard(&request.board.footprints[i], states[i].side)
         .transformed(states[i].position, states[i].rotation)
 }
 
@@ -117,7 +119,7 @@ fn assert_rules(request: &PlaceRequest, result: &PlaceResult) {
             );
         }
         for (j, other) in fps.iter().enumerate() {
-            if j == i || !(other.side == fps[i].side || other.tht || fps[i].tht) {
+            if j == i || !(states[j].side == states[i].side || other.tht || fps[i].tht) {
                 continue;
             }
             let other_rect = rect_of(request, &states, &other.id);
@@ -501,4 +503,141 @@ fn time_limit_is_reported() {
 fn odd_rotation_steps_keep_every_orientation() {
     assert_eq!(rotations(0.0, 270.0), vec![0.0, -90.0]);
     assert_eq!(rotations(0.0, 110.0).len(), 4);
+}
+
+/// Two footprints that only fit if one of them goes to the bottom side.
+fn crowded_board(first: Footprint, second: Footprint) -> Board {
+    board(10.0, vec![first, second])
+}
+
+fn big(id: &str) -> Footprint {
+    fp(id, 40.0, 40.0, 8.0, 8.0)
+}
+
+#[test]
+fn flipping_is_off_by_default() {
+    let (_, result) = run(crowded_board(big("a"), big("b")), settings(Scope::Unplaced));
+    assert_eq!(result.placements.len(), 1);
+    assert_eq!(result.unplaced.len(), 1);
+    assert!(result.placements.iter().all(|p| !p.flipped));
+}
+
+#[test]
+fn smd_footprints_flip_when_allowed() {
+    let mut s = settings(Scope::Unplaced);
+    s.flip = true;
+    let (request, result) = run(crowded_board(big("a"), big("b")), s);
+    assert_eq!(result.placements.len(), 2, "{:?}", result.unplaced);
+    let sides: Vec<Side> = result.placements.iter().map(|p| p.side).collect();
+    assert!(sides.contains(&Side::Top) && sides.contains(&Side::Bottom));
+    assert!(result.placements.iter().any(|p| p.flipped));
+    assert_rules(&request, &result);
+}
+
+#[test]
+fn through_hole_footprints_flip_only_with_their_own_permission() {
+    let mut s = settings(Scope::Unplaced);
+    s.flip = true;
+    let mut a = big("a");
+    a.tht = true;
+    let mut b = big("b");
+    b.tht = true;
+    let (_, result) = run(crowded_board(a.clone(), b.clone()), s.clone());
+    assert!(result.placements.iter().all(|p| !p.flipped));
+    // DT_Side = bottom moves a THT footprint to the bottom side even with
+    // flipping switched off (PLA-027).
+    s.flip = false;
+    a.side_rule = Some(SideRule::Bottom);
+    let (_, result) = run(board(20.0, vec![a]), s);
+    assert_eq!(result.placements.len(), 1);
+    assert_eq!(result.placements[0].side, Side::Bottom);
+    assert!(result.placements[0].flipped);
+}
+
+#[test]
+fn side_rule_top_keeps_footprints_on_top() {
+    let mut s = settings(Scope::Unplaced);
+    s.flip = true;
+    let mut a = big("a");
+    a.side_rule = Some(SideRule::Top);
+    let mut b = big("b");
+    b.side_rule = Some(SideRule::Top);
+    let (_, result) = run(crowded_board(a, b), s);
+    assert_eq!(result.placements.len(), 1);
+    assert_eq!(result.placements[0].side, Side::Top);
+}
+
+#[test]
+fn preferred_side_wins_when_there_is_room() {
+    let mut s = settings(Scope::Unplaced);
+    s.flip = true;
+    s.preferred_side = Some(Side::Bottom);
+    let footprints = (0..3)
+        .map(|k| fp(&format!("r{k}"), 50.0 + k as f64 * 3.0, 50.0, 2.0, 1.0))
+        .collect();
+    let (request, result) = run(board(20.0, footprints), s);
+    assert_eq!(result.placements.len(), 3);
+    assert!(result
+        .placements
+        .iter()
+        .all(|p| p.side == Side::Bottom && p.flipped));
+    assert_rules(&request, &result);
+}
+
+#[test]
+fn flipped_pads_are_mirrored() {
+    // Pad at local (0, 1) on top lies at (0, -1) after the flip.
+    let mut a = fp("a", 40.0, 40.0, 2.0, 4.0);
+    a.pads = vec![pad(0.0, 1.0, "N")];
+    let f = &a;
+    assert_eq!(
+        local_point(f, f.pads[0].position, Side::Bottom),
+        Point::new(0.0, -1.0)
+    );
+    let mirrored = local_courtyard(f, Side::Bottom);
+    assert_eq!(
+        mirrored,
+        Rect::new(Point::new(-1.0, -2.0), Point::new(1.0, 2.0))
+    );
+    assert_eq!(flipped_rotation(30.0), 150.0);
+}
+
+#[test]
+fn flip_unavailable_is_reported() {
+    let mut s = settings(Scope::Unplaced);
+    s.can_flip = false;
+    let mut a = big("a");
+    a.side_rule = Some(SideRule::Bottom);
+    let (_, result) = run(board(20.0, vec![a]), s);
+    assert!(result.placements.iter().all(|p| !p.flipped));
+    assert!(result
+        .notes
+        .iter()
+        .any(|n| n.code == "flip_unavailable" && n.detail == "A"));
+}
+
+#[test]
+fn leads_of_through_hole_footprints_respect_the_other_side() {
+    let mut s = settings(Scope::Unplaced);
+    s.lead_length = 1.5;
+    let mut b = board(20.0, vec![]);
+    // The whole bottom side allows only 1 mm: no room for the leads.
+    b.height_areas.push(HeightArea {
+        polygon: square(0.0, 0.0, 20.0),
+        side: Side::Bottom,
+        max_height: 1.0,
+    });
+    let mut t = fp("t", 40.0, 40.0, 2.0, 2.0);
+    t.tht = true;
+    t.height = Some(5.0);
+    b.footprints.push(t);
+    let mut smd = fp("s", 45.0, 40.0, 2.0, 2.0);
+    smd.height = Some(5.0);
+    b.footprints.push(smd);
+    let (_, result) = run(b.clone(), s.clone());
+    let placed: Vec<&str> = result.placements.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(placed, ["s"]);
+    s.lead_length = 0.8;
+    let (_, result) = run(b, s);
+    assert_eq!(result.placements.len(), 2);
 }

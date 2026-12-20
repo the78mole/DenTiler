@@ -185,3 +185,33 @@ def test_place_without_outline_is_reported(built_core):
     with pytest.raises(core.CoreError) as error:
         core.run_core("place", {"board": {"outlines": []}})
     assert error.value.code == "no_board_outline"
+
+
+def test_flipped_footprints_are_reported(built_core):
+    """A footprint that may only lie on the bottom side is flipped (PLA-027).
+
+    @relation(PLA-021, PLA-027, scope=function)
+    """
+    import dentiler_place
+
+    board = {
+        "outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
+        "footprints": [
+            {
+                "id": "j1",
+                "reference": "J1",
+                "position": [40.0, 50.0],
+                "side": "top",
+                "tht": True,
+                "side_rule": "bottom",
+                "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
+            }
+        ],
+    }
+    result = core.run_core("place", {"board": board, "settings": {"scope": "unplaced"}})
+    assert result["placements"][0]["side"] == "bottom" and result["placements"][0]["flipped"] is True
+    assert "Flipped to the other side: J1" in dentiler_place.summary(result)
+    result = core.run_core("place", {"board": board, "settings": {"scope": "unplaced", "can_flip": False}})
+    assert result["placements"][0]["flipped"] is False
+    lines = dentiler_place.summary(result)
+    assert any("10.0.6" in line and "J1" in line for line in lines)

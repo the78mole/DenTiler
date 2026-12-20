@@ -108,8 +108,9 @@ def test_form_round_trip():
     @relation(ARCH-012, PLA-022, PLA-023, PLA-032, PLA-036, PLA-037, scope=function)
     """
     values = settings_dialog.form_values(settings.DEFAULTS)
+    choices = settings_dialog.form_choices(settings.DEFAULTS)
     assert set(values) == {field.key for field in settings_dialog.FIELDS}
-    assert settings_dialog.placement_from_form(values) == settings.DEFAULTS
+    assert settings_dialog.placement_from_form(values, choices) == settings.DEFAULTS
     values["seed"] = 7.0
     assert settings_dialog.placement_from_form(values)["seed"] == 7
     assert isinstance(settings_dialog.placement_from_form(values)["seed"], int)
@@ -120,7 +121,7 @@ def test_every_setting_has_a_field():
     keys = set()
     for name, value in settings.DEFAULTS.items():
         keys.update(f"{name}.{sub}" for sub in value) if isinstance(value, dict) else keys.add(name)
-    assert keys == {field.key for field in settings_dialog.FIELDS}
+    assert keys == {field.key for field in settings_dialog.FIELDS} | set(settings_dialog.CHOICE_KEYS)
     for field in settings_dialog.FIELDS:
         default = settings_dialog.form_values(settings.DEFAULTS)[field.key]
         assert field.minimum <= default <= field.maximum, field.key
@@ -153,7 +154,7 @@ def test_unknown_weights_are_kept(tmp_path):
     )
     path = settings.save_settings(settings.DEFAULTS, "auto", directory)
     weights = json.loads(path.read_text(encoding="utf-8"))["placement"]["weights"]
-    assert weights == {"future_weight": 5, "wirelength": 1.0, "grouping": 0.3}
+    assert weights == {"future_weight": 5, "wirelength": 1.0, "grouping": 0.3, "side": 10.0}
 
 
 def test_untouched_fields_keep_their_setting():
@@ -167,3 +168,33 @@ def test_untouched_fields_keep_their_setting():
     assert settings_dialog.keep_untouched(original, shown, edited) == {
         "grid": 0.0001, "seed": 3_000_000_000, "time_limit": 2.0
     }
+
+
+def test_flip_is_off_and_top_preferred_by_default(tmp_path):
+    """@relation(PLA-021, scope=function)"""
+    placement = settings.placement_settings(data={})
+    assert placement["flip"] is False
+    assert placement["preferred_side"] == "top"
+    core = settings.core_settings(placement)
+    assert "zone_net_weight" not in core
+    assert core["preferred_side"] == "top"
+
+
+@pytest.mark.parametrize(
+    ("section", "flip", "side", "core_side"),
+    [
+        ({"flip": True, "preferred_side": "bottom"}, True, "bottom", "bottom"),
+        ({"flip": "yes", "preferred_side": "none"}, False, "none", None),
+        ({"flip": 1, "preferred_side": "left"}, False, "top", "top"),
+    ],
+)
+def test_side_settings(section, flip, side, core_side):
+    """@relation(PLA-021, scope=function)"""
+    placement = settings.placement_settings(data={"placement": section})
+    assert placement["flip"] is flip
+    assert placement["preferred_side"] == side
+    assert settings.core_settings(placement)["preferred_side"] == core_side
+
+
+def test_side_labels():
+    assert [settings_dialog.side_label(code) for code in settings.SIDE_CHOICES] == ["Top", "Bottom", "No preference"]

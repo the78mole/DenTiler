@@ -1,6 +1,6 @@
 ---
 name: dentiler
-description: How to use the KiCad auto-placer DenTiler and prepare a board for it - keep-out areas, placement rule areas for sheets or groups, height areas on DT.MaxH.Top/DT.MaxH.Bot and the footprint field DT_Height. Use when someone places footprints with DenTiler or asks why it put (or did not put) a footprint somewhere.
+description: How to use the KiCad auto-placer DenTiler and prepare a board for it - keep-out areas, placement rule areas for sheets or groups, height areas on DT.MaxH.Top/DT.MaxH.Bot, the footprint fields DT_Height and DT_Side, flipping and the preferred side. Use when someone places footprints with DenTiler or asks why it put (or did not put) a footprint somewhere.
 ---
 
 # DenTiler
@@ -64,17 +64,45 @@ What the placement respects:
   footprints of the same sheet / group close together. Nets on copper zones
   (e.g. GND) count less. Ratsnest crossings are only reported, not optimized.
 
-Afterwards DenTiler reports: moved footprints, "Found no room for: ...",
+Afterwards DenTiler reports: moved footprints, "Flipped to the other side: ...",
+"Found no room for: ...",
 "Time limit reached before these were placed: ...", kept footprints,
 wire length and ratsnest crossings before and after. Not yet implemented:
-footprint list, flipping to the other side, trial run with DiggerRouter.
+footprint list, trial run with DiggerRouter.
 
-## 3. Settings
+## 3. Sides and flipping
+
+By default **every footprint stays on its side**. Flipping only happens if
+the user allows it:
+
+- Settings window, group **Sides**: **Allow flipping SMD footprints to the
+  other side** (`"flip": true`) lets every SMD footprint of the scope change
+  sides. Off by default.
+- **Preferred side** (`"preferred_side"`: `top` (default), `bottom` or
+  `none`): footprints that may lie on both sides go there. Each footprint on
+  the other side costs `weights.side` (default 10, in mm of wire length), so
+  it only goes there if it saves more than that or finds no room otherwise.
+- Footprint field **`DT_Side`** (`top`, `bottom` or `both`; also `front`,
+  `back`, `F.Cu`, `B.Cu`, `oben`, `unten`, `beide`) fixes the side of one
+  footprint and wins over the switch. `DT_Side = bottom` moves a footprint of
+  the scope to the bottom side even with flipping switched off. Set it like
+  `DT_Height`: in the footprint properties or, better, on the symbol and
+  then Update PCB from Schematic.
+- **Through-hole footprints never flip** with the switch alone, only with
+  their own `DT_Side` (`bottom` or `both`).
+- Flipping needs **KiCad 10.0.6 or later** (the API command FlipItems). On
+  older versions everything stays on its side and DenTiler says so, also for
+  footprints whose `DT_Side` asks for the other side.
+
+A flipped footprint is mirrored by KiCad (left/right) and then moved and
+rotated, all in the same undo step. Locked footprints and footprints outside
+the scope never change sides, whatever `DT_Side` says.
+
+## 4. Settings
 
 The button **Settings...** in the scope window of **Place footprints**, or
 the action **DenTiler settings** (Tools > External Plugins), opens the
-settings window. (The settings window comes with DenTiler PR #4; older
-versions only read the file.) It writes `dentiler.json` in the KiCad
+settings window. It writes `dentiler.json` in the KiCad
 configuration directory, next to the version folder:
 
 - Linux: `~/.config/kicad/dentiler.json` (Flatpak: `~/.var/app/org.kicad.KiCad/config/kicad/dentiler.json`)
@@ -92,8 +120,11 @@ All entries are optional; missing or invalid values get the default:
     "spacing": 0.5,
     "time_limit": 10,
     "seed": 1,
-    "weights": {"wirelength": 1, "grouping": 0.3},
-    "zone_net_weight": 0.2
+    "weights": {"wirelength": 1, "grouping": 0.3, "side": 10},
+    "zone_net_weight": 0.2,
+    "flip": false,
+    "preferred_side": "top",
+    "lead_length": 1.5
   }
 }
 ```
@@ -101,11 +132,13 @@ All entries are optional; missing or invalid values get the default:
 `grid` and `spacing` in mm, `rotation_step` in degrees (`0` forbids
 rotating), `time_limit` in seconds, same `seed` + same board gives the same result as long as the run finishes
 before the time limit (the limit is wall-clock time).
+`flip`, `preferred_side` and `weights.side`: see section 3. `lead_length`:
+how far THT leads stick out on the other side, in mm (see section 7).
 `language`: `auto` (follow KiCad / OS), `en`, `de`; the environment variable
 `DENTILER_LANGUAGE` overrides it. A new language applies at the next start
 of a DenTiler action.
 
-## 4. Keep-out areas (footprints must stay out)
+## 5. Keep-out areas (footprints must stay out)
 
 1. **Place > Add Rule Area** (Ctrl+Shift+K), draw the polygon.
 2. In the rule area properties choose the **layers**: `F.Cu` keeps top-side
@@ -118,7 +151,7 @@ of a DenTiler action.
 The courtyard of a placed footprint must not overlap the area; touching
 its edge is allowed.
 
-## 5. Placement rule areas (put a sheet or group here)
+## 6. Placement rule areas (put a sheet or group here)
 
 KiCad 9+ rule areas can carry a placement rule:
 
@@ -149,7 +182,7 @@ name as the board, in the project folder). Without it DenTiler falls back to
 the sheet path KiCad stores in the footprint, which may be empty in some
 KiCad versions.
 
-## 6. Height restrictions
+## 7. Height restrictions
 
 Heights need two things: areas with a maximum height and footprints that
 know their height.
@@ -179,7 +212,9 @@ with its height above the mounting surface, same units as above (`2.5mm`):
   the Symbol Fields Table for many at once), then **Update PCB from
   Schematic**; the field goes into the footprint. In the `.kicad_pcb` it
   appears as `(property "DT_Height" "2.5mm" ...)`.
-- There is no separate height for the far side; THT leads are not a field.
+- There is no separate height for the far side. The leads of a
+  **through-hole** footprint must fit under the height areas of the **other**
+  side: they count with the setting `lead_length` (default 1.5 mm).
 
 Rules:
 
@@ -187,9 +222,10 @@ Rules:
 - A footprint **without** `DT_Height` (or with an unreadable value) is kept
   **out of every height area** on its side. "Found no room" in a board full
   of height areas usually means missing `DT_Height` fields.
-- Only areas of the footprint's own side are checked.
+- Only areas of the footprint's own side are checked, plus, for through-hole
+  footprints, the lead length against the areas of the other side.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -200,6 +236,9 @@ Rules:
 | Footprint not moved | Locked? Outside scope? Tracks at its pads? |
 | Sheet rule ignored | Sheet name spelled as in the schematic? `.kicad_sch` next to the board with the same name? |
 | Group rule ignored | KiCad 10? Group named exactly like the rule's source? |
+| Footprint not flipped | Flipping switched on? THT needs `DT_Side`. KiCad 10.0.6+? Preferred side and `weights.side`: the other side must save more than that. Locked / outside scope? |
+| Footprint flipped unexpectedly | Flipping on and the other side cheaper, or `DT_Side` set. Raise `weights.side` or switch flipping off. |
+| "Found no room" for THT parts near a low area on the other side | `lead_length` larger than that area's height. |
 | Wrong language | `language` in `dentiler.json` or `DENTILER_LANGUAGE`. |
 
 Undo the whole placement with a single Ctrl+Z. For development a self-built
