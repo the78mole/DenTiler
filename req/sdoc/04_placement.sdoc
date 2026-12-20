@@ -650,7 +650,7 @@ STATEMENT: >>>
 The plugin must place footprints that lie in the same hierarchical schematic sheet close together as a group on the board.
 <<<
 COMMENT: >>>
-[Claude] Checked: KiCad 10.0.8 leaves the sheet name of a footprint empty; the plugin resolves the sheet from symbol_path and the schematic files. Open: Should the plugin also treat KiCad groups and component classes as belonging together?
+[Claude] Checked: KiCad 10.0.8 leaves the sheet name of a footprint empty; the plugin resolves the sheet from symbol_path and the schematic files. Decided on 20.12.2026: component classes are a grouping with little relation to placement; the plugin does not treat them as belonging together. Open: Should the plugin treat KiCad groups as belonging together? The first placement core does so.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
@@ -659,7 +659,7 @@ Titel: Bauteile eines Schaltplanblatts
 
 Aussage: Das Plugin muss Bauteile, die im selben hierarchischen Schaltplanblatt liegen, auf der Platine als Gruppe beieinander platzieren.
 
-Kommentar: [Claude] Geprüft: KiCad 10.0.8 lässt den Blattnamen eines Footprints leer; das Plugin löst das Blatt über symbol_path und die Schaltplandateien auf. Offen: Soll das Plugin auch die Gruppen von KiCad und die Bauteilklassen als Zusammengehörigkeit werten?
+Kommentar: [Claude] Geprüft: KiCad 10.0.8 lässt den Blattnamen eines Footprints leer; das Plugin löst das Blatt über symbol_path und die Schaltplandateien auf. Am 20.12.2026 entschieden: Bauteilklassen sind eine Gruppierung, die wenig mit der Platzierung zu tun hat; das Plugin wertet sie nicht als Zusammengehörigkeit. Offen: Soll das Plugin die Gruppen von KiCad als Zusammengehörigkeit werten? Der erste Platzierungs-Kern tut das.
 <<<
 RELATIONS:
 - TYPE: Parent
