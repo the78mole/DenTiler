@@ -84,6 +84,20 @@ pub struct PlaceResult {
     pub stats: Stats,
 }
 
+/// Progress of a running placement (PLA-044).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Progress {
+    /// ``start``: footprints get a first position; ``optimise``: annealing.
+    pub phase: &'static str,
+    pub done: u64,
+    pub total: u64,
+    /// Seconds since the start, to compare with the time limit.
+    pub seconds: f64,
+}
+
+/// Receives the progress of a placement.
+pub type ProgressSink<'a> = &'a mut dyn FnMut(Progress);
+
 /// Why the core cannot place at all.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaceError {
@@ -177,6 +191,16 @@ struct Placer<'a> {
 
 /// Places the footprints of a request.
 pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
+    place_with_progress(request, &mut |_| {})
+}
+
+/// Places the footprints of a request and reports the progress (PLA-044).
+///
+/// @relation(PLA-044, scope=function)
+pub fn place_with_progress(
+    request: &PlaceRequest,
+    progress: ProgressSink,
+) -> Result<PlaceResult, PlaceError> {
     let started = Instant::now();
     let board = &request.board;
     let settings = &request.settings;
@@ -242,13 +266,13 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
     }
     // The time limit covers the start placement as well (it can take long on a crowded board).
     let deadline = started + Duration::from_secs_f64(settings.time_limit.max(0.0));
-    let unplaced = placer.start_placement(&scope, deadline);
+    let unplaced = placer.start_placement(&scope, deadline, started, progress);
     let placed: Vec<usize> = scope
         .iter()
         .copied()
         .filter(|i| !unplaced.iter().any(|(j, _)| j == i))
         .collect();
-    let iterations = placer.anneal(&placed, deadline);
+    let iterations = placer.anneal(&placed, deadline, started, progress);
 
     let placements = placed
         .iter()
@@ -967,6 +991,8 @@ impl<'a> Placer<'a> {
         &mut self,
         scope: &[usize],
         deadline: Instant,
+        started: Instant,
+        progress: ProgressSink,
     ) -> Vec<(usize, &'static str)> {
         let grid = self.settings.grid;
         let mut order = scope.to_vec();
@@ -1005,7 +1031,14 @@ impl<'a> Placer<'a> {
             }
         }
         let mut failed: Vec<(usize, &'static str)> = Vec::new();
-        for i in rest {
+        let total = rest.len() as u64;
+        for (done, i) in rest.into_iter().enumerate() {
+            progress(Progress {
+                phase: "start",
+                done: done as u64,
+                total,
+                seconds: started.elapsed().as_secs_f64(),
+            });
             match self.find_place(i, deadline) {
                 Search::Found => self.active[i] = true,
                 Search::NoSpace => failed.push((i, "no_space")),
@@ -1155,7 +1188,13 @@ impl<'a> Placer<'a> {
     }
 
     /// Simulated annealing over the placed footprints. Returns the number of steps.
-    fn anneal(&mut self, placed: &[usize], deadline: Instant) -> u64 {
+    fn anneal(
+        &mut self,
+        placed: &[usize],
+        deadline: Instant,
+        started: Instant,
+        progress: ProgressSink,
+    ) -> u64 {
         if placed.is_empty() {
             return 0;
         }
@@ -1189,8 +1228,18 @@ impl<'a> Placer<'a> {
         let mut best = self.state.clone();
         let mut done = 0;
         for step in 0..total {
-            if step % 128 == 0 && Instant::now() >= deadline {
-                break;
+            if step % 128 == 0 {
+                if Instant::now() >= deadline {
+                    break;
+                }
+                if step % 1024 == 0 {
+                    progress(Progress {
+                        phase: "optimise",
+                        done: step,
+                        total,
+                        seconds: started.elapsed().as_secs_f64(),
+                    });
+                }
             }
             done = step + 1;
             let reach = (span * temperature / start_temperature).max(self.settings.grid);

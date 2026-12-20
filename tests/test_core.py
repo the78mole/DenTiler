@@ -215,3 +215,87 @@ def test_flipped_footprints_are_reported(built_core):
     assert result["placements"][0]["flipped"] is False
     lines = dentiler_place.summary(result)
     assert any("10.0.6" in line and "J1" in line for line in lines)
+
+
+def progress_board(count=6):
+    return {
+        "outlines": [[[0, 0], [30, 0], [30, 30], [0, 30]]],
+        "footprints": [
+            {
+                "id": f"r{k}",
+                "reference": f"R{k}",
+                "position": [40.0 + 3 * k, 50.0],
+                "side": "top",
+                "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
+                "pads": [{"position": [0.0, 0.0], "net": "A"}],
+            }
+            for k in range(count)
+        ],
+    }
+
+
+def test_progress_is_reported(built_core):
+    """@relation(PLA-044, scope=function)"""
+    events = []
+
+    def on_progress(event):
+        if event is not None:
+            events.append(event)
+        return True
+
+    result = core.run_core_with_progress(
+        "place", {"board": progress_board(), "settings": {"scope": "unplaced"}}, on_progress
+    )
+    assert len(result["placements"]) == 6
+    assert events and events[0]["phase"] == "start" and events[0]["total"] == 6
+
+
+def test_cancel_stops_the_core(built_core):
+    """Cancelling ends the core and returns nothing to apply.
+
+    @relation(PLA-041, scope=function)
+    """
+    calls = []
+
+    def on_progress(event):
+        calls.append(event)
+        return False
+
+    with pytest.raises(core.Cancelled):
+        core.run_core_with_progress(
+            "place",
+            {"board": progress_board(), "settings": {"scope": "unplaced", "iterations": 50_000_000, "time_limit": 60}},
+            on_progress,
+        )
+    assert len(calls) == 1
+
+
+def test_errors_come_through_with_progress(built_core):
+    with pytest.raises(core.CoreError) as error:
+        core.run_core_with_progress("place", {"board": {"outlines": []}}, lambda event: True)
+    assert error.value.code == "no_board_outline"
+
+
+@pytest.mark.parametrize(
+    ("event", "fraction"),
+    [
+        ({"phase": "start", "done": 0, "total": 10}, 0.0),
+        ({"phase": "start", "done": 5, "total": 10}, 0.1),
+        ({"phase": "optimise", "done": 0, "total": 100, "seconds": 0}, 0.2),
+        ({"phase": "optimise", "done": 50, "total": 100, "seconds": 1}, 0.6),
+        ({"phase": "optimise", "done": 10, "total": 100, "seconds": 9}, 0.92),
+        ({"phase": "optimise", "done": 10, "total": 100, "seconds": 20}, 1.0),
+    ],
+)
+def test_progress_fraction(event, fraction):
+    """@relation(PLA-044, scope=function)"""
+    assert core.progress_fraction(event, 10.0) == pytest.approx(fraction)
+
+
+def test_progress_text():
+    import dentiler_place
+
+    assert dentiler_place.progress_text({"phase": "start", "done": 2, "total": 7}) == (
+        "Finding a first place: 2 of 7 footprints"
+    )
+    assert dentiler_place.progress_text({"phase": "optimise"}) == "Optimising the placement..."

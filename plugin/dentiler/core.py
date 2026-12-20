@@ -12,10 +12,14 @@ from __future__ import annotations
 import json
 import os
 import platform
+import queue
 import stat
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
+from typing import Callable
 
 from .i18n import _
 
@@ -187,9 +191,13 @@ def run_core(
         timeout=timeout,
         **_popen_kwargs(),
     )
+    return _result(result.stdout.splitlines(), result.stderr, result.returncode)
+
+
+def _result(lines, stderr: str, returncode: int | None) -> dict:
+    """The result of the response line; progress lines are skipped."""
     response = None
-    for line in result.stdout.splitlines():
-        # Skip progress messages before the response.
+    for line in lines:
         try:
             message = json.loads(line)
         except json.JSONDecodeError:
@@ -197,7 +205,7 @@ def run_core(
         if isinstance(message, dict) and "event" not in message:
             response = message
     if response is None:
-        detail = result.stderr.strip() or _("exit code {code}").format(code=result.returncode)
+        detail = (stderr or "").strip() or _("exit code {code}").format(code=returncode)
         raise CoreError("no_response", _("The placement core did not respond: {detail}").format(detail=detail))
     if not response.get("ok"):
         error = response.get("error") or {}
@@ -205,9 +213,115 @@ def run_core(
     return response["result"]
 
 
+class Cancelled(Exception):
+    """The user cancelled the run of the core (PLA-041)."""
+
+
+def run_core_with_progress(
+    command: str,
+    payload: dict | None,
+    on_progress: Callable[[dict | None], bool],
+    *,
+    path: Path | None = None,
+    timeout: float | None = 120.0,
+    poll: float = 0.05,
+) -> dict:
+    """Like :func:`run_core`, but reports progress and can be cancelled.
+
+    ``on_progress`` gets every progress event of the core and, about every
+    ``poll`` seconds, ``None`` so a window can stay responsive. If it returns
+    ``False``, the core is stopped and :class:`Cancelled` is raised; the
+    board is left untouched (PLA-041, PLA-044).
+
+    @relation(PLA-041, PLA-044, scope=function)
+    """
+    path = check_core_path(path) if path else find_core()
+    request = {"schema": SCHEMA, "command": command, **(payload or {})}
+    # Same safety as run_core(): no shell, fixed arguments, checked program.
+    process = subprocess.Popen(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
+        [str(path), "run"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        **_popen_kwargs(),
+    )
+    lines: queue.Queue = queue.Queue()
+    errors: list[str] = []
+
+    def read_stdout() -> None:
+        for line in process.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    def read_stderr() -> None:
+        errors.append(process.stderr.read())
+
+    readers = [threading.Thread(target=read_stdout, daemon=True), threading.Thread(target=read_stderr, daemon=True)]
+    for reader in readers:
+        reader.start()
+    try:
+        process.stdin.write(json.dumps(request, separators=(",", ":")))
+        process.stdin.close()
+    except OSError:
+        pass  # the core ended early; its output tells why
+    started = time.monotonic()
+    received: list[str] = []
+    finished = False
+    try:
+        while not finished:
+            try:
+                line = lines.get(timeout=poll)
+            except queue.Empty:
+                line = ""
+            if line is None:
+                finished = True
+                continue
+            event = None
+            if line:
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    message = None
+                if isinstance(message, dict) and message.get("event") == "progress":
+                    event = message
+                else:
+                    received.append(line)
+            if not on_progress(event):
+                raise Cancelled()
+            if timeout is not None and time.monotonic() - started > timeout:
+                raise subprocess.TimeoutExpired([str(path), "run"], timeout)
+    except BaseException:
+        process.kill()
+        process.wait()
+        raise
+    returncode = process.wait()
+    for reader in readers:
+        reader.join(timeout=1.0)
+    return _result(received, "".join(errors), returncode)
+
+
+def progress_fraction(event: dict, time_limit: float) -> float:
+    """Share of the work done, 0 to 1, from a progress event.
+
+    The start placement counts for the first fifth. The optimisation ends at
+    its last step or at the time limit, whichever comes first.
+
+    @relation(PLA-044, scope=function)
+    """
+    done, total = event.get("done", 0), event.get("total", 0)
+    share = done / total if total else 0.0
+    if event.get("phase") == "start":
+        return max(0.0, min(0.2, 0.2 * share))
+    if time_limit > 0:
+        share = max(share, event.get("seconds", 0.0) / time_limit)
+    return max(0.2, min(1.0, 0.2 + 0.8 * share))
+
+
 #: From this protocol level (``protocol`` in ``--version``) on, the core knows
 #: everything this plugin asks of it.
-REQUIRED_PROTOCOL = 3
+REQUIRED_PROTOCOL = 4
 
 
 def require_protocol(path: Path | None = None, needed: int = REQUIRED_PROTOCOL) -> dict:
