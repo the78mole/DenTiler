@@ -42,18 +42,27 @@ Always kept where they are (and treated as obstacles):
 - **Locked** footprints (lock them to pin connectors, mounting holes, LEDs...).
 - Footprints outside the chosen scope.
 - Footprints with **tracks or vias ending at their pads** (reported as "Left
-  in place because tracks end at their pads"). Delete the tracks to let them move.
+  in place because tracks end at their pads"). Delete those tracks and vias to
+  let them move.
+
+Only the footprints DenTiler moves are checked against the rules below.
+Kept footprints are not moved and not validated, even if they already break
+an area rule.
 
 What the placement respects:
 
 - The board outline on **Edge.Cuts** must be closed. Several closed outlines
   = several boards; a footprint on one board stays on it.
-- Courtyards (F/B.CrtYd) never overlap and keep the free **spacing**.
-  Without a courtyard the footprint's bounding box is used. Draw courtyards!
-- **Through-hole** footprints block both sides.
-- Origins snap to the **grid**, rotation in multiples of the **rotation step**.
-- Shorter ratsnest (wire length), fewer ratsnest crossings, footprints of the
-  same sheet / group kept together. Nets on copper zones (e.g. GND) count less.
+- Courtyards (F/B.CrtYd) of footprints on the **same side** never overlap and
+  keep the free **spacing**; a top and a bottom SMD footprint may lie on top of
+  each other. **Through-hole** footprints occupy both sides. Without a
+  courtyard the footprint's bounding box is used. Draw courtyards!
+- Origins snap to the **grid**. Rotations are the current angle plus
+  multiples of the **rotation step** (a part at 45 degrees with step 90 can
+  end at 45, 135, 225 or 315 degrees).
+- Goals: short weighted ratsnest (wire length) and, as a preference,
+  footprints of the same sheet / group close together. Nets on copper zones
+  (e.g. GND) count less. Ratsnest crossings are only reported, not optimized.
 
 Afterwards DenTiler reports: moved footprints, "Found no room for: ...",
 "Time limit reached before these were placed: ...", kept footprints,
@@ -90,7 +99,8 @@ All entries are optional; missing or invalid values get the default:
 ```
 
 `grid` and `spacing` in mm, `rotation_step` in degrees (`0` forbids
-rotating), `time_limit` in seconds, same `seed` + same board = same result.
+rotating), `time_limit` in seconds, same `seed` + same board gives the same result as long as the run finishes
+before the time limit (the limit is wall-clock time).
 `language`: `auto` (follow KiCad / OS), `en`, `de`; the environment variable
 `DENTILER_LANGUAGE` overrides it. A new language applies at the next start
 of a DenTiler action.
@@ -105,7 +115,8 @@ of a DenTiler action.
 3. Tick **Keep out footprints**. Other keep-out ticks (tracks, vias, pads,
    copper pours) do not matter to DenTiler.
 
-The courtyard of a placed footprint must not touch the area at all.
+The courtyard of a placed footprint must not overlap the area; touching
+its edge is allowed.
 
 ## 5. Placement rule areas (put a sheet or group here)
 
@@ -117,12 +128,15 @@ KiCad 9+ rule areas can carry a placement rule:
    - **Sheet name**: the hierarchical sheet, e.g. `/Power/` or just `Power`
      (matches the full path or the last sheet name).
    - **Group**: the name of a PCB group (select footprints, Ctrl+G, give the
-     group a name in its properties).
+     group a name in its properties). Needs KiCad 10: the KiCad 9 API does
+     not report groups, so group rules are ignored there.
    - Component class and design block are **not supported yet**; DenTiler
      reports "Rule area ...: component classes and design blocks are not
      supported yet."
 3. Every footprint of that source must then lie **completely inside one** of
    the matching areas (several areas for the same source: any one is enough).
+   The area's layers are **not** taken into account for this: footprints of
+   the source on both sides are bound to it.
 
 A placement rule area does **not** keep other footprints out. Add **Keep out
 footprints** to the same area only if nothing else may go there, but then
@@ -130,8 +144,10 @@ also its own footprints are kept out; better use a separate keep-out area
 around it. If the area is too small for its footprints they end up in
 "Found no room for".
 
-Sheets are resolved from the `.kicad_sch` next to the board, so the schematic
-must lie in the project folder with the same name as the board.
+Sheets are normally resolved from the `.kicad_sch` next to the board (same
+name as the board, in the project folder). Without it DenTiler falls back to
+the sheet path KiCad stores in the footprint, which may be empty in some
+KiCad versions.
 
 ## 6. Height restrictions
 
@@ -183,6 +199,7 @@ Rules:
 | "Time limit reached" | Raise `time_limit`. |
 | Footprint not moved | Locked? Outside scope? Tracks at its pads? |
 | Sheet rule ignored | Sheet name spelled as in the schematic? `.kicad_sch` next to the board with the same name? |
+| Group rule ignored | KiCad 10? Group named exactly like the rule's source? |
 | Wrong language | `language` in `dentiler.json` or `DENTILER_LANGUAGE`. |
 
 Undo the whole placement with a single Ctrl+Z. For development a self-built
