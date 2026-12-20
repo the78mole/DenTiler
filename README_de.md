@@ -84,8 +84,12 @@ Was die Platzierung bisher berücksichtigt:
   Höhenbereichen heraus.
 - Ursprung auf dem Raster, Drehung in Schritten von 90 Grad.
 
-Die Einstellungen stehen im Abschnitt `placement` von `dentiler.json` (siehe
-[Sprache](#sprache)), alle optional:
+Der Knopf **Einstellungen...** im Fenster von **Place footprints** oder die
+Aktion **DenTiler settings** (Werkzeuge > Externe Plugins) öffnet das
+Einstellungsfenster: Raster, Drehschritt, Abstand, Zeitlimit, Startwert für
+Zufall, die Gewichte und die Sprache. Es schreibt sie in den Abschnitt
+`placement` von `dentiler.json` (siehe [Sprache](#sprache)). Die Datei lässt
+sich auch von Hand bearbeiten; alle Einträge sind optional:
 
 ```json
 {"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
@@ -102,8 +106,9 @@ Sprache, die in KiCad unter **Einstellungen > Sprache** gewählt ist. Steht
 KiCad auf "Standard", gilt die Sprache des Betriebssystems. Für jede andere
 Sprache zeigt DenTiler die englischen Texte.
 
-Die Sprache lässt sich unabhängig von KiCad umschalten, entweder mit der
-Umgebungsvariablen `DENTILER_LANGUAGE` (`de`, `en` oder `auto`) oder mit
+Die Sprache lässt sich unabhängig von KiCad umschalten: im
+Einstellungsfenster (siehe [Bauteile platzieren](#bauteile-platzieren)), mit
+der Umgebungsvariablen `DENTILER_LANGUAGE` (`de`, `en` oder `auto`) oder mit
 einer Datei `dentiler.json` im Konfigurationsverzeichnis von KiCad (neben dem
 Ordner der Version, etwa `~/.config/kicad/dentiler.json`, unter Windows
 `%APPDATA%\kicad\dentiler.json`, unter macOS

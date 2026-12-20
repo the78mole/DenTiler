@@ -80,8 +80,12 @@ What the placement takes into account so far:
   height areas.
 - Origins on the grid, rotation in steps of 90 degrees.
 
-The settings live in the section `placement` of `dentiler.json` (see
-[Language](#language)), all optional:
+The button **Settings...** in the window of **Place footprints**, or the
+action **DenTiler settings** (Tools > External Plugins), opens the settings
+window: grid, rotation step, spacing, time limit, random seed, the weights and
+the language. It writes them to the section `placement` of `dentiler.json`
+(see [Language](#language)). You can also edit the file by hand; all entries
+are optional:
 
 ```json
 {"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
@@ -98,8 +102,9 @@ language chosen in KiCad under **Preferences > Language**. If KiCad is set to
 "Default", the language of the operating system applies. For any other
 language DenTiler shows the English texts.
 
-You can switch the language independently of KiCad, either with the
-environment variable `DENTILER_LANGUAGE` (`en`, `de` or `auto`) or with a file
+You can switch the language independently of KiCad in the settings window
+(see [Placing footprints](#placing-footprints)), with the environment
+variable `DENTILER_LANGUAGE` (`en`, `de` or `auto`) or with a file
 `dentiler.json` in the KiCad configuration directory (next to the version
 folder, e.g. `~/.config/kicad/dentiler.json`, on Windows
 `%APPDATA%\kicad\dentiler.json`, on macOS

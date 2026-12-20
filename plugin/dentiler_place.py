@@ -1,12 +1,13 @@
 """Action "Place footprints": places footprints of the open board.
 
-The action asks which footprints to place (PLA-001), reads the board through
+The action asks which footprints to place (PLA-001) and offers the settings
+window (ARCH-012), reads the board through
 the IPC API, lets the placement core compute the positions and moves the
 footprints in one commit, so a single undo step reverts the placement
 (PLA-040). Afterwards it reports what it did, which footprints found no place
 and the figures before and after (PLA-042, PLA-043).
 
-@relation(PCB-002, PLA-001, PLA-040, PLA-042, PLA-043, scope=file)
+@relation(PCB-002, ARCH-012, PLA-001, PLA-040, PLA-042, PLA-043, scope=file)
 """
 
 from __future__ import annotations
@@ -48,14 +49,43 @@ def ask_scope(selected: int) -> str | None:
 
     app = wx.App(False)
     try:
-        choices = [scope_label(scope) for scope in SCOPES]
-        dialog = wx.SingleChoiceDialog(None, _("Which footprints should DenTiler place?"), "DenTiler", choices)
-        dialog.SetSelection(SCOPES.index(default))
-        answer = SCOPES[dialog.GetSelection()] if dialog.ShowModal() == wx.ID_OK else None
-        dialog.Destroy()
-        return answer
+        return _scope_dialog(wx, default)
     finally:
         app.Destroy()
+
+
+def _scope_dialog(wx, default: str) -> str | None:
+    """Window with the scopes and a button to the settings (ARCH-012)."""
+    from dentiler.settings_dialog import show_settings
+
+    dialog = wx.Dialog(None, title="DenTiler")
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    choices = [scope_label(scope) for scope in SCOPES]
+    box = wx.RadioBox(
+        dialog, label=_("Which footprints should DenTiler place?"), choices=choices, majorDimension=1,
+        style=wx.RA_SPECIFY_COLS,
+    )
+    box.SetSelection(SCOPES.index(default))
+    sizer.Add(box, 0, wx.EXPAND | wx.ALL, 8)
+    buttons = wx.BoxSizer(wx.HORIZONTAL)
+    settings_button = wx.Button(dialog, label=_("Settings..."))
+    settings_button.Bind(wx.EVT_BUTTON, lambda _event: show_settings(dialog))
+    buttons.Add(settings_button, 0, wx.ALIGN_CENTER_VERTICAL)
+    buttons.AddStretchSpacer()
+    standard = wx.StdDialogButtonSizer()
+    ok = wx.Button(dialog, wx.ID_OK, _("Place"))
+    ok.SetDefault()
+    standard.AddButton(ok)
+    standard.AddButton(wx.Button(dialog, wx.ID_CANCEL, _("Cancel")))
+    standard.Realize()
+    buttons.Add(standard, 0)
+    sizer.Add(buttons, 0, wx.EXPAND | wx.ALL, 8)
+    dialog.SetSizerAndFit(sizer)
+    dialog.CentreOnScreen()
+    try:
+        return SCOPES[box.GetSelection()] if dialog.ShowModal() == wx.ID_OK else None
+    finally:
+        dialog.Destroy()
 
 
 def note_text(note: dict) -> str:

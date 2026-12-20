@@ -43,6 +43,24 @@
         "icons/icon-24.png",
         "icons/icon-48.png"
       ]
+    },
+    {
+      "identifier": "dentiler-settings",
+      "name": "DenTiler settings",
+      "description": "Settings of the placement and language of DenTiler",
+      "show-button": false,
+      "scopes": [
+        "pcb"
+      ],
+      "entrypoint": "dentiler_settings.py",
+      "icons-light": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ],
+      "icons-dark": [
+        "icons/icon-24.png",
+        "icons/icon-48.png"
+      ]
     }
   ]
 }
