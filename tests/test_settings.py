@@ -143,3 +143,27 @@ def test_environment_note(monkeypatch):
     assert settings_dialog.environment_note() is None
     monkeypatch.setenv(i18n.ENV_LANGUAGE, "de")
     assert "DENTILER_LANGUAGE=de" in settings_dialog.environment_note()
+
+
+def test_unknown_weights_are_kept(tmp_path):
+    """@relation(ARCH-012, scope=function)"""
+    directory = versioned_dir(tmp_path)
+    (directory / "dentiler.json").write_text(
+        json.dumps({"placement": {"weights": {"future_weight": 5, "grouping": 1}}}), encoding="utf-8"
+    )
+    path = settings.save_settings(settings.DEFAULTS, "auto", directory)
+    weights = json.loads(path.read_text(encoding="utf-8"))["placement"]["weights"]
+    assert weights == {"future_weight": 5, "wirelength": 1.0, "grouping": 0.3}
+
+
+def test_untouched_fields_keep_their_setting():
+    """A field that rounds or clamps the setting must not change it unless edited.
+
+    @relation(ARCH-012, scope=function)
+    """
+    original = {"grid": 0.0001, "seed": 3_000_000_000, "time_limit": 0.1}
+    shown = {"grid": 0.001, "seed": 2**31 - 1, "time_limit": 0.5}
+    edited = dict(shown, time_limit=2.0)
+    assert settings_dialog.keep_untouched(original, shown, edited) == {
+        "grid": 0.0001, "seed": 3_000_000_000, "time_limit": 2.0
+    }

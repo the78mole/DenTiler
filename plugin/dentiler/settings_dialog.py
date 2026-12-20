@@ -113,6 +113,16 @@ def placement_from_form(values: dict[str, float]) -> dict:
     return placement
 
 
+def keep_untouched(original: dict[str, float], shown: dict[str, float], edited: dict[str, float]) -> dict[str, float]:
+    """Values to save: the original value wherever the user left a field alone.
+
+    A field may show a value other than the setting, because it rounds to its
+    decimal places or keeps to its range. Saving such a field unchanged must
+    not change the setting.
+    """
+    return {key: original[key] if edited[key] == shown[key] else edited[key] for key in edited}
+
+
 def environment_note() -> str | None:
     """Hint if ``DENTILER_LANGUAGE`` overrides the choice in the window."""
     value = os.environ.get(i18n.ENV_LANGUAGE)
@@ -205,6 +215,8 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
             controls[key].SetValue(value)
 
     fill(current)
+    original = form_values(current)
+    shown = {key: control.GetValue() for key, control in controls.items()}
 
     buttons = wx.BoxSizer(wx.HORIZONTAL)
     defaults = wx.Button(dialog, label=_("Restore defaults"))
@@ -223,7 +235,8 @@ def show_settings(parent=None, config_dir: Path | None = None) -> bool:
     saved = False
     try:
         while dialog.ShowModal() == wx.ID_OK:
-            values = {key: control.GetValue() for key, control in controls.items()}
+            edited = {key: control.GetValue() for key, control in controls.items()}
+            values = keep_untouched(original, shown, edited)
             chosen = settings.LANGUAGE_CHOICES[language_choice.GetSelection()]
             try:
                 settings.save_settings(placement_from_form(values), chosen, config_dir)

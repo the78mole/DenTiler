@@ -116,6 +116,9 @@ def save_settings(
     data = read_settings(config_dir)
     section = data.get("placement") if isinstance(data.get("placement"), dict) else {}
     clean = placement_settings(data={"placement": placement})
+    weights = section.get("weights") if isinstance(section.get("weights"), dict) else {}
+    # Merge the weights too, so unknown weights stay.
+    clean["weights"] = {**weights, **clean["weights"]}
     section.update(clean)
     data["placement"] = section
     data["language"] = language if language in LANGUAGE_CHOICES else "auto"
