@@ -1,0 +1,189 @@
+---
+name: dentiler
+description: How to use the KiCad auto-placer DenTiler and prepare a board for it - keep-out areas, placement rule areas for sheets or groups, height areas on DT.MaxH.Top/DT.MaxH.Bot and the footprint field DT_Height. Use when someone places footprints with DenTiler or asks why it put (or did not put) a footprint somewhere.
+---
+
+# DenTiler
+
+DenTiler is a KiCad plugin (KiCad 9 and 10, IPC API) that places footprints
+directly in the PCB editor. It reads the board through the IPC API, lets its
+Rust core `dentiler-core` compute positions and moves the footprints in **one
+commit**, so a single **Undo** (Ctrl+Z) reverts the whole placement.
+It complements the autorouter DiggerRouter and the MCP server KopperDigger.
+Repository: https://github.com/the78mole/DenTiler
+
+When you help someone with DenTiler, check the board against the rules below
+before blaming the placer: almost every "it put the part in the wrong place"
+or "found no room" comes from an area, a missing height or the outline.
+
+## 1. Install and enable
+
+1. KiCad: **Preferences > Plugins > Enable KiCad API** must be on.
+2. Plugin and Content Manager > **Manage...** > add the repository
+   `https://the78mole.github.io/KiCAD-Mole-Library/repository.json`
+   (all the78mole plugins) or `https://the78mole.github.io/DenTiler/pcm/repository.json`
+   (DenTiler only), select it, install **DenTiler**, apply.
+3. In the PCB editor the toolbar shows two buttons: **DenTiler** (version,
+   footprint count, language in use) and **Place footprints**.
+
+## 2. Place footprints
+
+**Place footprints** first asks for the scope:
+
+| Scope | Placed footprints |
+| --- | --- |
+| Selected footprints | the current selection (default if something is selected) |
+| Footprints not yet placed | courtyard completely outside every board outline (default otherwise) |
+| All unlocked footprints | every unlocked footprint |
+| All unlocked footprints, each on its own board | as above, a footprint already on one of several boards stays on it |
+
+Always kept where they are (and treated as obstacles):
+
+- **Locked** footprints (lock them to pin connectors, mounting holes, LEDs...).
+- Footprints outside the chosen scope.
+- Footprints with **tracks or vias ending at their pads** (reported as "Left
+  in place because tracks end at their pads"). Delete the tracks to let them move.
+
+What the placement respects:
+
+- The board outline on **Edge.Cuts** must be closed. Several closed outlines
+  = several boards; a footprint on one board stays on it.
+- Courtyards (F/B.CrtYd) never overlap and keep the free **spacing**.
+  Without a courtyard the footprint's bounding box is used. Draw courtyards!
+- **Through-hole** footprints block both sides.
+- Origins snap to the **grid**, rotation in multiples of the **rotation step**.
+- Shorter ratsnest (wire length), fewer ratsnest crossings, footprints of the
+  same sheet / group kept together. Nets on copper zones (e.g. GND) count less.
+
+Afterwards DenTiler reports: moved footprints, "Found no room for: ...",
+"Time limit reached before these were placed: ...", kept footprints,
+wire length and ratsnest crossings before and after. Not yet implemented:
+footprint list, flipping to the other side, trial run with DiggerRouter.
+
+## 3. Settings
+
+The button **Settings...** in the scope window of **Place footprints**, or
+the action **DenTiler settings** (Tools > External Plugins), opens the
+settings window. (The settings window comes with DenTiler PR #4; older
+versions only read the file.) It writes `dentiler.json` in the KiCad
+configuration directory, next to the version folder:
+
+- Linux: `~/.config/kicad/dentiler.json` (Flatpak: `~/.var/app/org.kicad.KiCad/config/kicad/dentiler.json`)
+- Windows: `%APPDATA%\kicad\dentiler.json`
+- macOS: `~/Library/Preferences/kicad/dentiler.json`
+
+All entries are optional; missing or invalid values get the default:
+
+```json
+{
+  "language": "auto",
+  "placement": {
+    "grid": 0.5,
+    "rotation_step": 90,
+    "spacing": 0.5,
+    "time_limit": 10,
+    "seed": 1,
+    "weights": {"wirelength": 1, "grouping": 0.3},
+    "zone_net_weight": 0.2
+  }
+}
+```
+
+`grid` and `spacing` in mm, `rotation_step` in degrees (`0` forbids
+rotating), `time_limit` in seconds, same `seed` + same board = same result.
+`language`: `auto` (follow KiCad / OS), `en`, `de`; the environment variable
+`DENTILER_LANGUAGE` overrides it. A new language applies at the next start
+of a DenTiler action.
+
+## 4. Keep-out areas (footprints must stay out)
+
+1. **Place > Add Rule Area** (Ctrl+Shift+K), draw the polygon.
+2. In the rule area properties choose the **layers**: `F.Cu` keeps top-side
+   footprints out, `B.Cu` bottom-side ones, both for both sides. Inner layers
+   do not count. Through-hole footprints are kept out of every keep-out area,
+   whatever its layers.
+3. Tick **Keep out footprints**. Other keep-out ticks (tracks, vias, pads,
+   copper pours) do not matter to DenTiler.
+
+The courtyard of a placed footprint must not touch the area at all.
+
+## 5. Placement rule areas (put a sheet or group here)
+
+KiCad 9+ rule areas can carry a placement rule:
+
+1. **Place > Add Rule Area**, draw the polygon, choose the layers (`F.Cu`/`B.Cu`).
+2. In the properties, **Placement** section: tick **Enable placement rule**
+   and choose the source:
+   - **Sheet name**: the hierarchical sheet, e.g. `/Power/` or just `Power`
+     (matches the full path or the last sheet name).
+   - **Group**: the name of a PCB group (select footprints, Ctrl+G, give the
+     group a name in its properties).
+   - Component class and design block are **not supported yet**; DenTiler
+     reports "Rule area ...: component classes and design blocks are not
+     supported yet."
+3. Every footprint of that source must then lie **completely inside one** of
+   the matching areas (several areas for the same source: any one is enough).
+
+A placement rule area does **not** keep other footprints out. Add **Keep out
+footprints** to the same area only if nothing else may go there, but then
+also its own footprints are kept out; better use a separate keep-out area
+around it. If the area is too small for its footprints they end up in
+"Found no room for".
+
+Sheets are resolved from the `.kicad_sch` next to the board, so the schematic
+must lie in the project folder with the same name as the board.
+
+## 6. Height restrictions
+
+Heights need two things: areas with a maximum height and footprints that
+know their height.
+
+### Height areas on DT.MaxH.Top / DT.MaxH.Bot
+
+1. **File > Board Setup > Board Editor Layers**: enable two user layers
+   (e.g. `User.1`, `User.2`) and **rename** them exactly to `DT.MaxH.Top`
+   (limits top-side footprints) and `DT.MaxH.Bot` (bottom side). The names
+   are case-sensitive.
+2. On that layer draw a **closed shape**: rectangle, circle or polygon. Open
+   lines and arcs are ignored.
+3. Put a **text on the same layer inside the shape** with the maximum height:
+   `3mm`, `3,2 mm`, `120mil`, `0.1in` or just `4` (= mm). Several texts in one
+   shape: the smallest height wins.
+   Alternative: a rule area on that layer whose **name** is the height (`3mm`).
+
+The area's height is the room above the board surface on that side.
+
+### Footprint height DT_Height
+
+Each footprint that may enter a height area needs the field **`DT_Height`**
+with its height above the mounting surface, same units as above (`2.5mm`):
+
+- In the PCB: footprint properties > Fields > **+** > name `DT_Height`, value `2.5mm`.
+- Better in the schematic: add the field `DT_Height` to the symbol (or with
+  the Symbol Fields Table for many at once), then **Update PCB from
+  Schematic**; the field goes into the footprint. In the `.kicad_pcb` it
+  appears as `(property "DT_Height" "2.5mm" ...)`.
+- There is no separate height for the far side; THT leads are not a field.
+
+Rules:
+
+- A footprint with `DT_Height` <= the area's height may overlap the area.
+- A footprint **without** `DT_Height` (or with an unreadable value) is kept
+  **out of every height area** on its side. "Found no room" in a board full
+  of height areas usually means missing `DT_Height` fields.
+- Only areas of the footprint's own side are checked.
+
+## 7. Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Buttons missing / "board cannot be read" | KiCad API enabled? PCB editor open? Restart KiCad after installing. |
+| Error `no_board_outline` | Edge.Cuts outline closed? Arcs and lines must meet end to end. |
+| "Found no room for" | Courtyards too big for the room left, keep-out/height areas, missing `DT_Height`, placement rule area too small, spacing too large. |
+| "Time limit reached" | Raise `time_limit`. |
+| Footprint not moved | Locked? Outside scope? Tracks at its pads? |
+| Sheet rule ignored | Sheet name spelled as in the schematic? `.kicad_sch` next to the board with the same name? |
+| Wrong language | `language` in `dentiler.json` or `DENTILER_LANGUAGE`. |
+
+Undo the whole placement with a single Ctrl+Z. For development a self-built
+core can be used with the environment variable `DENTILER_CORE=/path/to/dentiler-core`.
