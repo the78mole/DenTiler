@@ -129,22 +129,82 @@ def test_taking_over_the_editor_selection_clears_a_hiding_filter():
     assert fl.after_take_over(rows, ["a"], "R") == ("R", {"a"})
 
 
-def test_editor_selection_keeps_only_footprints():
+def test_editor_selection_counts_footprints_and_their_parts():
+    """A selected reference text or pad stands for its footprint; other items are left out.
+
+    kicad-python's own ``get_selection()`` fails with an empty AssertionError
+    on fields, which KiCad 10.0.9 users saw as an empty error message.
+
+    @relation(PCB-006, scope=function)
+    """
+    bt = pytest.importorskip("kipy.board_types")
+    pb = pytest.importorskip("kipy.proto.board.board_types_pb2")
+
+    def footprint(kiid, field_id, pad_id):
+        item = bt.FootprintInstance()
+        item.proto.id.value = kiid
+        item.proto.reference_field.text.id.value = field_id
+        pad = pb.Pad()
+        pad.id.value = pad_id
+        item.definition.add_item(bt.Pad(pad))
+        return item
+
+    selected_fp = pb.FootprintInstance()
+    selected_fp.id.value = "f1"
+    field = pb.Field()
+    field.id.id = 0
+    field.text.id.value = "ref2"
+    pad = pb.Pad()
+    pad.id.value = "pad3"
+    track = pb.Track()
+    track.id.value = "t"
+    board_fps = [footprint("f1", "ref1", "pad1"), footprint("f2", "ref2", "pad2"), footprint("f3", "ref3", "pad3")]
+
+    assert fl.selected_footprints([selected_fp, field, pad, track], lambda: board_fps) == ["f1", "f2", "f3"]
+    assert fl.selected_footprints([track], lambda: board_fps) == []
+
+    def never():
+        raise AssertionError("footprints only needed for parts")
+
+    assert fl.selected_footprints([selected_fp, selected_fp], never) == ["f1"]
+
+
+def test_error_text_never_ends_after_the_colon():
     """@relation(PCB-006, scope=function)"""
-    FootprintInstance = pytest.importorskip("kipy.board_types").FootprintInstance
+    from dentiler.errors import error_text
 
-    class Kiid:
-        def __init__(self, value):
-            self.value = value
+    assert error_text(AssertionError()) == "AssertionError"
+    assert error_text(ValueError("bad")) == "bad"
+    assert error_text(AssertionError("x")) == "AssertionError: x"
 
-    class Track:
-        id = Kiid("t")
 
-    footprint = FootprintInstance()
-    footprint.proto.id.value = "f"
+def test_editor_selection_skips_items_kicad_python_cannot_unpack():
+    """@relation(PCB-006, scope=function)"""
+    pytest.importorskip("kipy.board_types")
+    from google.protobuf.any_pb2 import Any as AnyMessage
+    from kipy.proto.board import board_types_pb2 as pb
+    from kipy.proto.common.commands import editor_commands_pb2
+
+    footprint = pb.FootprintInstance()
+    footprint.id.value = "f1"
+    field = pb.Field()
+    field.text.id.value = "nowhere"
+    unknown = AnyMessage(type_url="type.googleapis.com/kiapi.board.types.SomethingNew", value=b"")
+
+    class Client:
+        def send(self, command, response_type):
+            assert isinstance(command, editor_commands_pb2.GetSelection)
+            response = response_type()
+            for message in (footprint, field):
+                response.items.add().Pack(message)
+            response.items.append(unknown)
+            return response
 
     class Board:
-        def get_selection(self):
-            return [Track(), footprint]
+        document = editor_commands_pb2.GetSelection().header.document
+        _kicad = Client()
 
-    assert fl.editor_selection(Board()) == ["f"]
+        def get_footprints(self):
+            return []
+
+    assert fl.editor_selection(Board()) == ["f1"]

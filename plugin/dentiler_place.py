@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 
+from dentiler.errors import error_text
 from dentiler.i18n import _
 
 #: Order of the scopes in the dialog (PLA-001).
@@ -245,7 +246,7 @@ def place(say, scope: str | None = None, selection: list[str] | None = None) -> 
         if selection is None:
             selection = editor_selection(board)
     except Exception as error:  # noqa: BLE001 - every cause is reported
-        say(_("The board cannot be read: {error}").format(error=error))
+        say(_("The board cannot be read: {error}").format(error=error_text(error)))
         return 1
     selected = selection
     if scope is None:
@@ -275,7 +276,7 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
     try:
         model, footprints = read_board(board, zone_net_weight=placement["zone_net_weight"])
     except Exception as error:  # noqa: BLE001
-        say(_("The board cannot be read: {error}").format(error=error))
+        say(_("The board cannot be read: {error}").format(error=error_text(error)))
         return 1
     settings.update(scope=scope, selection=selected, can_flip=can_flip(board, kicad_version()))
     if placement["flip"] and not settings["can_flip"]:
@@ -287,7 +288,7 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
         say(_("Placement cancelled; the board is unchanged."))
         return 0
     except (CoreError, CoreNotFoundError, OSError, ValueError, subprocess.SubprocessError) as error:
-        say(_("Placement failed: {error}").format(error=error))
+        say(_("Placement failed: {error}").format(error=error_text(error)))
         return 1
     try:
         # The user may have edited footprints while the core ran; write back what the board has now.
@@ -295,7 +296,7 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
         footprints = {footprint.id.value: footprint for footprint in fresh}
         apply_placements(board, footprints, result["placements"], _("DenTiler: place footprints"))
     except Exception as error:  # noqa: BLE001
-        say(_("The footprints cannot be moved: {error}").format(error=error))
+        say(_("The footprints cannot be moved: {error}").format(error=error_text(error)))
         return 1
     for line in summary(result):
         say(line)
