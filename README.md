@@ -62,7 +62,9 @@ enable **Enable KiCad API**.
 The button **Place footprints** in the PCB editor asks which footprints to
 place: the selected ones, those not yet placed (courtyard completely outside
 the board outline), all unlocked ones, or all unlocked ones each on its own
-board. The placement is a single undo step. Afterwards DenTiler reports how
+board. While it runs, a small window shows the progress; **Cancel** stops
+it and leaves the board unchanged, and KiCad stays usable meanwhile. The
+placement is a single undo step. Afterwards DenTiler reports how
 many footprints it moved, which found no room and the wire length and
 ratsnest crossings before and after.
 

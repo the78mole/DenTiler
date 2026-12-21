@@ -7,13 +7,14 @@ footprints in one commit, so a single undo step reverts the placement
 (PLA-040). Afterwards it reports what it did, which footprints found no place
 and the figures before and after (PLA-042, PLA-043).
 
-@relation(PCB-002, ARCH-012, PLA-001, PLA-021, PLA-027, PLA-040, PLA-042, PLA-043, scope=file)
+@relation(PCB-002, ARCH-012, PLA-001, PLA-021, PLA-027, PLA-040, PLA-041, PLA-044, PLA-042, PLA-043, scope=file)
 """
 
 from __future__ import annotations
 
 import subprocess
 import sys
+import time
 
 from dentiler.i18n import _
 
@@ -88,6 +89,98 @@ def _scope_dialog(wx, default: str) -> str | None:
         dialog.Destroy()
 
 
+def progress_text(event: dict | None) -> str:
+    """Line of the progress window for a progress event of the core (PLA-044)."""
+    if event is None:
+        return _("Starting the placement core...")
+    if event.get("phase") == "start":
+        return _("Finding a first place: {done} of {total} footprints").format(
+            done=event.get("done", 0), total=event.get("total", 0)
+        )
+    return _("Optimising the placement...")
+
+
+def compute(payload: dict, time_limit: float) -> dict:
+    """Runs the core, with a progress window and a Cancel button if wxPython is there.
+
+    Raises :class:`dentiler.core.Cancelled` if the user cancels; nothing is
+    changed on the board then (PLA-041). KiCad stays usable meanwhile, as
+    the plugin runs in its own process (PLA-044).
+
+    @relation(PLA-041, PLA-044, scope=function)
+    """
+    from dentiler.core import progress_fraction, run_core, run_core_with_progress
+    from dentiler.wx_check import wx_problem
+
+    timeout = time_limit + 60.0
+    if wx_problem():
+        return run_core("place", payload, timeout=timeout)
+    import wx
+
+    app = None if wx.GetApp() else wx.App(False)
+    window = ProgressWindow(wx, _("DenTiler: placing footprints"), progress_text(None))
+    state = {"value": 0, "text": progress_text(None)}
+
+    def on_progress(event: dict | None) -> bool:
+        if event is not None:
+            state["value"] = int(progress_fraction(event, time_limit) * 1000)
+            state["text"] = progress_text(event)
+        return window.update(state["value"], state["text"])
+
+    try:
+        return run_core_with_progress("place", payload, on_progress, timeout=timeout)
+    finally:
+        window.close()
+        if app is not None:
+            app.Destroy()
+
+
+class ProgressWindow:
+    """Small window with a text, a bar and a Cancel button (PLA-041, PLA-044).
+
+    wx.ProgressDialog crashes wxGTK now and then when it is destroyed, so
+    the plugin draws its own window.
+    """
+
+    def __init__(self, wx, title: str, text: str):
+        self.wx = wx
+        self.cancelled = False
+        self.dialog = wx.Dialog(None, title=title, style=wx.CAPTION)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        self.text = wx.StaticText(self.dialog, label=text)
+        self.gauge = wx.Gauge(self.dialog, range=1000, size=(420, -1))
+        self.elapsed = wx.StaticText(self.dialog, label="")
+        button = wx.Button(self.dialog, wx.ID_CANCEL, _("Cancel"))
+        button.Bind(wx.EVT_BUTTON, self._cancel)
+        self.dialog.Bind(wx.EVT_CLOSE, self._cancel)
+        sizer.Add(self.text, 0, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
+        sizer.Add(self.elapsed, 0, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(button, 0, wx.ALIGN_RIGHT | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        self.dialog.SetSizerAndFit(sizer)
+        self.dialog.CentreOnScreen()
+        self.dialog.Show()
+        self.started = time.monotonic()
+        self.wx.Yield()
+
+    def _cancel(self, _event=None) -> None:
+        self.cancelled = True
+
+    def update(self, value: int, text: str) -> bool:
+        """Shows the progress; ``False`` once the user pressed Cancel."""
+        self.gauge.SetValue(max(0, min(1000, value)))
+        if self.text.GetLabel() != text:
+            self.text.SetLabel(text)
+        seconds = int(time.monotonic() - self.started)
+        self.elapsed.SetLabel(_("Elapsed time: {minutes}:{seconds:02d}").format(minutes=seconds // 60, seconds=seconds % 60))
+        self.wx.Yield()
+        return not self.cancelled
+
+    def close(self) -> None:
+        self.dialog.Destroy()
+        self.wx.Yield()
+
+
 def note_text(note: dict) -> str:
     code, detail = note.get("code"), note.get("detail", "")
     if code == "routing_trial_skipped":
@@ -147,7 +240,7 @@ def place(say, scope: str | None = None, selection: list[str] | None = None) -> 
     from kipy.board_types import FootprintInstance
 
     from dentiler.board_model import apply_placements, can_flip, read_board
-    from dentiler.core import CoreError, CoreNotFoundError, require_protocol, run_core
+    from dentiler.core import Cancelled, CoreError, CoreNotFoundError, require_protocol
     from dentiler.kicad_backend import kicad_version
     from dentiler.settings import core_settings, placement_settings
 
@@ -177,11 +270,10 @@ def place(say, scope: str | None = None, selection: list[str] | None = None) -> 
         say(_("Flipping footprints needs KiCad 10.0.6 or later; all footprints stay on their side."))
     try:
         require_protocol()
-        result = run_core(
-            "place",
-            {"board": model, "settings": settings},
-            timeout=settings["time_limit"] + 60.0,
-        )
+        result = compute({"board": model, "settings": settings}, settings["time_limit"])
+    except Cancelled:
+        say(_("Placement cancelled; the board is unchanged."))
+        return 0
     except (CoreError, CoreNotFoundError, OSError, ValueError, subprocess.SubprocessError) as error:
         say(_("Placement failed: {error}").format(error=error))
         return 1
@@ -219,9 +311,10 @@ def report(action) -> int:
         # Before KiCad 10.0.1 the user would not see the output (ARCH-006).
         import wx
 
-        app = wx.App(False)
+        app = None if wx.GetApp() else wx.App(False)
         wx.MessageBox("\n".join(lines), "DenTiler", wx.OK | (wx.ICON_ERROR if code else wx.ICON_INFORMATION))
-        app.Destroy()
+        if app is not None:
+            app.Destroy()
     return code
 
 

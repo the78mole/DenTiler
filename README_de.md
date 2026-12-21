@@ -63,8 +63,10 @@ Das Plugin braucht die IPC-API: In den Einstellungen von KiCad unter
 Der Button **Place footprints** im PCB-Editor fragt, welche Bauteile
 DenTiler platzieren soll: die ausgewählten, die noch nicht platzierten
 (Courtyard vollständig außerhalb der Platinenkontur), alle nicht gesperrten
-oder alle nicht gesperrten jeweils auf ihrer Platine. Die Platzierung ist ein
-einziger Undo-Schritt. Danach meldet DenTiler, wie viele Bauteile es
+oder alle nicht gesperrten jeweils auf ihrer Platine. Während sie läuft,
+zeigt ein kleines Fenster den Fortschritt; **Abbrechen** beendet sie und
+lässt die Platine unverändert, KiCad bleibt währenddessen bedienbar. Die
+Platzierung ist ein einziger Undo-Schritt. Danach meldet DenTiler, wie viele Bauteile es
 verschoben hat, für welche es keinen Platz fand, und Leitungslänge und
 Kreuzungen der Luftlinien vorher und nachher.
 

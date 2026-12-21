@@ -68,8 +68,11 @@ What the placement respects:
 Afterwards DenTiler reports: moved footprints, "Flipped to the other side: ...",
 "Found no room for: ...",
 "Time limit reached before these were placed: ...", kept footprints,
-wire length and ratsnest crossings before and after. Not yet implemented:
-trial run with DiggerRouter, cancelling a running placement.
+wire length and ratsnest crossings before and after. While the core runs, a progress window shows the phase ("Finding a first
+place: n of m", then "Optimising") and the elapsed time. **Cancel** stops
+the core; nothing is changed on the board. KiCad stays usable, but do not
+move footprints of the scope meanwhile: the result is applied to the state
+read at the start. Not yet implemented: trial run with DiggerRouter.
 
 ### Footprint list
 

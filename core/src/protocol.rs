@@ -10,6 +10,10 @@
 //! ``place`` takes the board as described in [`crate::model`] and answers
 //! with a [`crate::placer::PlaceResult`].
 //!
+//! While it works, ``place`` may write progress lines first (PLA-044):
+//! `{"event": "progress", "phase": "start" | "optimise", "done": n,
+//! "total": m, "seconds": s}`. The plugin skips lines with ``event``.
+//!
 //! The core answers with one line of JSON on standard output, either
 //! `{"ok": true, "result": {...}}` or
 //! `{"ok": false, "error": {"code": "...", "message": "..."}}`.
@@ -17,7 +21,7 @@
 //! @relation(ARCH-007, scope=file)
 
 use crate::model::PlaceRequest;
-use crate::placer;
+use crate::placer::{self, Progress};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -30,7 +34,8 @@ pub const SCHEMA: u32 = 1;
 /// - 1: ``ping``
 /// - 2: ``place``
 /// - 3: ``place`` flips footprints (``flip``, ``preferred_side``, ``DT_Side``)
-pub const PROTOCOL: u32 = 3;
+/// - 4: ``place`` reports its progress as event lines before the response
+pub const PROTOCOL: u32 = 4;
 
 /// A request from the plugin.
 #[derive(Debug, Deserialize)]
@@ -79,6 +84,11 @@ impl Response {
 
 /// Answers a request that has already been parsed as JSON.
 pub fn respond(value: Value) -> Response {
+    respond_with_progress(value, &mut |_| {})
+}
+
+/// Answers a request and passes the progress of a placement to ``progress``.
+pub fn respond_with_progress(value: Value, progress: &mut dyn FnMut(Progress)) -> Response {
     let request: Request = match Request::deserialize(&value) {
         Ok(request) => request,
         Err(error) => return invalid_request(&error),
@@ -94,7 +104,7 @@ pub fn respond(value: Value) -> Response {
     }
     match request.command.as_str() {
         "ping" => Response::success(json!({ "version": crate::VERSION, "protocol": PROTOCOL })),
-        "place" => place(value),
+        "place" => place(value, progress),
         other => Response::failure("unknown_command", format!("Unknown command: {other}")),
     }
 }
@@ -102,12 +112,12 @@ pub fn respond(value: Value) -> Response {
 /// Command ``place``: places the footprints of a board.
 ///
 /// @relation(PLA-001, PLA-042, PLA-043, scope=function)
-fn place(value: Value) -> Response {
+fn place(value: Value, progress: &mut dyn FnMut(Progress)) -> Response {
     let request: PlaceRequest = match serde_json::from_value(value) {
         Ok(request) => request,
         Err(error) => return invalid_request(&error),
     };
-    match placer::place(&request) {
+    match placer::place_with_progress(&request, progress) {
         Ok(result) => Response::success(
             serde_json::to_value(result).expect("the result can be represented as JSON"),
         ),
@@ -117,13 +127,25 @@ fn place(value: Value) -> Response {
 
 /// Answers a request given as text.
 pub fn handle(input: &str) -> Response {
+    handle_with_progress(input, &mut |_| {})
+}
+
+/// Answers a request given as text and passes the progress to ``progress``.
+pub fn handle_with_progress(input: &str, progress: &mut dyn FnMut(Progress)) -> Response {
     if input.trim().is_empty() {
         return Response::failure("empty_request", "No request received");
     }
     match serde_json::from_str::<Value>(input) {
-        Ok(value) => respond(value),
+        Ok(value) => respond_with_progress(value, progress),
         Err(error) => invalid_request(&error),
     }
+}
+
+/// One progress line as the plugin reads it.
+pub fn progress_line(progress: &Progress) -> String {
+    let mut value = serde_json::to_value(progress).expect("progress can be represented as JSON");
+    value["event"] = Value::from("progress");
+    serde_json::to_string(&value).expect("progress can be represented as JSON")
 }
 
 /// Response to a request that is not valid JSON.
@@ -172,6 +194,37 @@ mod tests {
         assert_eq!(response.error.unwrap().code, "no_board_outline");
         let response = handle(r#"{"schema": 1, "command": "place"}"#);
         assert_eq!(response.error.unwrap().code, "invalid_request");
+    }
+
+    #[test]
+    fn place_reports_progress() {
+        let mut events = Vec::new();
+        let footprints: Vec<String> = (0..5)
+            .map(|k| {
+                format!(
+                    r#"{{"id": "r{k}", "position": [{x}, 50], "side": "top",
+                        "courtyard": {{"min": [-1, -1], "max": [1, 1]}},
+                        "pads": [{{"position": [0, 0], "net": "A"}}]}}"#,
+                    x = 30 + 3 * k
+                )
+            })
+            .collect();
+        let request = format!(
+            r#"{{"schema": 1, "command": "place",
+                "board": {{"outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
+                           "footprints": [{}]}},
+                "settings": {{"iterations": 3000}}}}"#,
+            footprints.join(",")
+        );
+        let response = handle_with_progress(&request, &mut |p| events.push(p));
+        assert!(response.ok, "{:?}", response.error);
+        assert!(events.iter().any(|p| p.phase == "start" && p.total == 5));
+        assert!(events
+            .iter()
+            .any(|p| p.phase == "optimise" && p.total == 3000));
+        let line: Value = serde_json::from_str(&progress_line(&events[0])).unwrap();
+        assert_eq!(line["event"], "progress");
+        assert_eq!(line["phase"], "start");
     }
 
     #[test]

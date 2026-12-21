@@ -5,11 +5,12 @@
 //! - `dentiler-core run` answers one request from standard input
 //!   (see `dentiler_core::protocol`).
 //!
-//! @relation(ARCH-003, ARCH-007, scope=file)
+//! @relation(ARCH-003, ARCH-007, PLA-044, scope=file)
 
 use dentiler_core::{protocol, VERSION};
 use std::io::{Read, Write};
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 /// Version, protocol level and platform of the core (ARCH-009).
 ///
@@ -31,7 +32,18 @@ fn run() -> ExitCode {
         eprintln!("dentiler-core: cannot read standard input: {error}");
         return ExitCode::from(2);
     }
-    let response = protocol::handle(&input);
+    // Progress at most ten times a second (PLA-044). A plugin that has gone
+    // away must not stop the placement, so write errors are ignored here.
+    let mut last: Option<Instant> = None;
+    let response = protocol::handle_with_progress(&input, &mut |progress| {
+        if last.is_some_and(|t| t.elapsed() < Duration::from_millis(100)) {
+            return;
+        }
+        last = Some(Instant::now());
+        let mut stdout = std::io::stdout().lock();
+        let _ =
+            writeln!(stdout, "{}", protocol::progress_line(&progress)).and_then(|_| stdout.flush());
+    });
     let text = serde_json::to_string(&response).expect("the response can be represented as JSON");
     let mut stdout = std::io::stdout().lock();
     if writeln!(stdout, "{text}")
