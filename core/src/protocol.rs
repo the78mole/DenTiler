@@ -29,7 +29,8 @@ pub const SCHEMA: u32 = 1;
 ///
 /// - 1: ``ping``
 /// - 2: ``place``
-pub const PROTOCOL: u32 = 2;
+/// - 3: ``place`` flips footprints (``flip``, ``preferred_side``, ``DT_Side``)
+pub const PROTOCOL: u32 = 3;
 
 /// A request from the plugin.
 #[derive(Debug, Deserialize)]

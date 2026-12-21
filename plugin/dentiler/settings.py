@@ -10,7 +10,7 @@ Example::
 
     {"placement": {"grid": 0.25, "rotation_step": 90, "spacing": 0.5}}
 
-@relation(ARCH-012, PLA-022, PLA-023, PLA-032, PLA-036, PLA-037, scope=file)
+@relation(ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-032, PLA-036, PLA-037, scope=file)
 """
 
 from __future__ import annotations
@@ -31,10 +31,20 @@ DEFAULTS: dict = {
     "spacing": 0.5,
     "time_limit": 10.0,
     "seed": 1,
-    "weights": {"wirelength": 1.0, "grouping": 0.3},
+    # ``side``: cost of one footprint on the side that is not preferred, in mm (PLA-029).
+    "weights": {"wirelength": 1.0, "grouping": 0.3, "side": 10.0},
     # Weight of nets connected via a copper zone (PLA-033).
     "zone_net_weight": 0.2,
+    # SMD footprints may go to the other side (PLA-021); off by default.
+    "flip": False,
+    # ``top``, ``bottom`` or ``none`` (PLA-029).
+    "preferred_side": "top",
+    # Leads of through-hole footprints on the other side, in mm (PLA-026).
+    "lead_length": 1.5,
 }
+
+#: Values of ``preferred_side``.
+SIDE_CHOICES = ["top", "bottom", "none"]
 
 
 def _number(value, default: float, minimum: float, maximum: float | None = None) -> float:
@@ -158,4 +168,17 @@ def placement_settings(config_dir: Path | None = None, data: dict | None = None)
             name: _number(weights.get(name), default, 0.0) for name, default in DEFAULTS["weights"].items()
         },
         "zone_net_weight": _number(section.get("zone_net_weight"), DEFAULTS["zone_net_weight"], 0.0),
+        "flip": section["flip"] if isinstance(section.get("flip"), bool) else DEFAULTS["flip"],
+        "preferred_side": (
+            section["preferred_side"] if section.get("preferred_side") in SIDE_CHOICES else DEFAULTS["preferred_side"]
+        ),
+        "lead_length": _number(section.get("lead_length"), DEFAULTS["lead_length"], 0.0),
     }
+
+
+def core_settings(placement: dict) -> dict:
+    """The placement settings as the core expects them (``none`` becomes ``null``)."""
+    result = {key: value for key, value in placement.items() if key != "zone_net_weight"}
+    side = result.get("preferred_side")
+    result["preferred_side"] = side if side in ("top", "bottom") else None
+    return result

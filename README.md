@@ -22,8 +22,9 @@ server [KopperDigger](https://github.com/the78mole/KopperDigger).
 **Status:** First working placement core. The action "Place footprints"
 places footprints inside the board outline without overlap, respects locked
 footprints, keep-out and placement rule areas, height areas and the grid,
-and shortens the connections. Much is still missing, e.g. the footprint
-list, flipping to the other side and the trial run with DiggerRouter. What
+and shortens the connections. If allowed, it flips footprints to the other
+side. Much is still missing, e.g. the footprint list and the trial run with
+DiggerRouter. What
 DenTiler is meant to do is described in the
 [requirements](https://the78mole.github.io/DenTiler/requirements/). The first
 draft comes from DiggerRouter
@@ -77,19 +78,27 @@ What the placement takes into account so far:
 - Height areas: closed shapes on the user layers `DT.MaxH.Top` and
   `DT.MaxH.Bot` with a text such as `3mm` inside; the height of a footprint
   comes from its field `DT_Height`. Footprints without height stay out of
-  height areas.
+  height areas. The leads of through-hole footprints must fit under the
+  height areas of the other side (setting `lead_length`, 1.5 mm).
 - Origins on the grid, rotation in steps of 90 degrees.
+- Sides: by default every footprint stays on its side. In the settings you
+  can allow flipping SMD footprints and choose a preferred side (top by
+  default); a footprint goes to the other side only if that is clearly
+  better. The footprint field `DT_Side` (`top`, `bottom` or `both`) fixes
+  the side of a single footprint and is the only way to let a through-hole
+  footprint change sides. Flipping needs KiCad 10.0.6 or later.
 
 The button **Settings...** in the window of **Place footprints**, or the
 action **DenTiler settings** (Tools > External Plugins), opens the settings
-window: grid, rotation step, spacing, time limit, random seed, the weights and
-the language. It writes them to the section `placement` of `dentiler.json`
+window: grid, rotation step, spacing, time limit, random seed, lead length,
+the weights, flipping, the preferred side and the language. It writes them to the section `placement` of `dentiler.json`
 (see [Language](#language)). You can also edit the file by hand; all entries
 are optional:
 
 ```json
 {"placement": {"grid": 0.5, "rotation_step": 90, "spacing": 0.5, "time_limit": 10,
-               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3}}}
+               "seed": 1, "weights": {"wirelength": 1, "grouping": 0.3, "side": 10},
+               "flip": false, "preferred_side": "top", "lead_length": 1.5}}
 ```
 
 `grid` and `spacing` in mm, `rotation_step` in degrees (0 forbids rotating),

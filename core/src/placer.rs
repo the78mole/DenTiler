@@ -15,12 +15,18 @@
 //! The rules (section "Rules" of the requirements) are never costs: every
 //! state the optimisation sees keeps them.
 //!
-//! @relation(PLA-001, PLA-002, PLA-003, PLA-004, PLA-005, PLA-007, PLA-011, PLA-012, PLA-013, PLA-020, PLA-021, PLA-022, PLA-023, PLA-025, PLA-026, PLA-030, PLA-034, PLA-036, PLA-037, PLA-042, PLA-043, scope=file)
+//! A footprint may change sides only if the settings or its field
+//! ``DT_Side`` allow it (PLA-021, PLA-027). Its courtyard and pads are then
+//! mirrored at the local x axis, and the optimisation also tries flipping it
+//! in place. A footprint on the side that is not preferred costs
+//! ``weights.side`` (PLA-029).
+//!
+//! @relation(PLA-001, PLA-002, PLA-003, PLA-004, PLA-005, PLA-007, PLA-011, PLA-012, PLA-013, PLA-020, PLA-021, PLA-022, PLA-023, PLA-025, PLA-026, PLA-027, PLA-030, PLA-034, PLA-036, PLA-037, PLA-042, PLA-043, scope=file)
 
 use crate::geometry::{normalize_angle, Point, Polygon, Rect, EPS};
 use crate::metrics::{self, Figures};
 use crate::model::{
-    Board, Footprint, PlaceRequest, RoutedPolicy, Scope, Settings, Side, SourceKind,
+    Board, Footprint, PlaceRequest, RoutedPolicy, Scope, Settings, Side, SideRule, SourceKind,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -34,6 +40,8 @@ pub struct Placement {
     pub position: [f64; 2],
     pub rotation: f64,
     pub side: Side,
+    /// The footprint ends on the other side; the plugin flips it first.
+    pub flipped: bool,
 }
 
 /// A footprint of the scope that the core did not move, and why.
@@ -110,6 +118,7 @@ impl Rng {
 struct State {
     position: Point,
     rotation: f64,
+    side: Side,
 }
 
 /// Outcome of the search for a free position.
@@ -145,7 +154,10 @@ struct Placer<'a> {
     /// Rule areas the footprint must lie in, one of them is enough (PLA-020).
     areas: Vec<Vec<usize>>,
     keepouts: Vec<usize>,
-    rotations: Vec<Vec<f64>>,
+    /// Sides the footprint may end on, its own first (PLA-021, PLA-027).
+    sides: Vec<Vec<Side>>,
+    /// Allowed (side, rotation) pairs.
+    options: Vec<Vec<(Side, f64)>>,
     state: Vec<State>,
     rects: Vec<Rect>,
     /// Takes part as an obstacle.
@@ -158,6 +170,8 @@ struct Placer<'a> {
     groups: Vec<Vec<usize>>,
     fp_groups: Vec<Vec<usize>>,
     group_cost: Vec<f64>,
+    /// Cost of being on the side that is not preferred (PLA-029).
+    side_cost: Vec<f64>,
     step: f64,
 }
 
@@ -180,6 +194,7 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
         .map(|fp| State {
             position: fp.position,
             rotation: fp.rotation,
+            side: fp.side,
         })
         .collect();
     let before = figures_of(board, &original);
@@ -205,6 +220,20 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
 
     let mut placer = Placer::new(board, settings, boards, &original);
     let (scope, kept) = placer.select_scope();
+    // A footprint that must change sides while the plugin cannot flip (PLA-027).
+    let stuck: Vec<&str> = scope
+        .iter()
+        .filter(|&&i| {
+            !settings.can_flip && !rule_allows(&board.footprints[i], board.footprints[i].side)
+        })
+        .map(|&i| board.footprints[i].reference.as_str())
+        .collect();
+    if !stuck.is_empty() {
+        notes.push(Note {
+            code: "flip_unavailable".into(),
+            detail: stuck.join(", "),
+        });
+    }
     if scope.is_empty() {
         notes.push(Note {
             code: "nothing_to_place".into(),
@@ -225,6 +254,7 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
         .iter()
         .filter(|&&i| {
             placer.state[i].position.distance(original[i].position) > EPS
+                || placer.state[i].side != original[i].side
                 || (normalize_angle(placer.state[i].rotation)
                     - normalize_angle(original[i].rotation))
                 .abs()
@@ -238,7 +268,8 @@ pub fn place(request: &PlaceRequest) -> Result<PlaceResult, PlaceError> {
                 reference: fp.reference.clone(),
                 position: [round_nm(s.position.x), round_nm(s.position.y)],
                 rotation: normalize_angle(s.rotation),
-                side: fp.side,
+                side: s.side,
+                flipped: s.side != fp.side,
             }
         })
         .collect();
@@ -302,6 +333,9 @@ fn check_settings(settings: &Settings) -> Result<(), PlaceError> {
     }
     if !(settings.spacing.is_finite() && settings.spacing >= 0.0) {
         return invalid("The spacing must not be negative");
+    }
+    if !(settings.lead_length.is_finite() && settings.lead_length >= 0.0) {
+        return invalid("The lead length must not be negative");
     }
     Ok(())
 }
@@ -399,9 +433,10 @@ fn figures_of(board: &Board, states: &[State]) -> Figures {
     for (fp, state) in board.footprints.iter().zip(states) {
         for pad in &fp.pads {
             if let Some(net) = pad.net.as_deref().filter(|n| !n.is_empty()) {
+                let local = local_point(fp, pad.position, state.side);
                 nets.entry(net)
                     .or_default()
-                    .push(state.position + pad.position.rotate(state.rotation));
+                    .push(state.position + local.rotate(state.rotation));
             }
         }
     }
@@ -409,6 +444,58 @@ fn figures_of(board: &Board, states: &[State]) -> Figures {
     names.sort();
     let lists: Vec<Vec<Point>> = names.iter().map(|name| nets[**name].clone()).collect();
     metrics::figures(&lists)
+}
+
+/// A point in local coordinates of a footprint on ``side``: mirrored if that
+/// is not the side the footprint was read on.
+fn local_point(fp: &Footprint, point: Point, side: Side) -> Point {
+    if side == fp.side {
+        point
+    } else {
+        point.mirror_y()
+    }
+}
+
+/// Courtyard in local coordinates of a footprint on ``side``.
+fn local_courtyard(fp: &Footprint, side: Side) -> Rect {
+    if side == fp.side {
+        fp.courtyard
+    } else {
+        fp.courtyard.mirror_y()
+    }
+}
+
+/// Orientation KiCad gives a footprint at ``rotation`` when it flips it left/right.
+fn flipped_rotation(rotation: f64) -> f64 {
+    normalize_angle(180.0 - rotation)
+}
+
+/// Does the field ``DT_Side`` allow the footprint on ``side``? Without the field, yes.
+fn rule_allows(fp: &Footprint, side: Side) -> bool {
+    match fp.side_rule {
+        None | Some(SideRule::Both) => true,
+        Some(SideRule::Top) => side == Side::Top,
+        Some(SideRule::Bottom) => side == Side::Bottom,
+    }
+}
+
+/// Sides a footprint may end on, its own first.
+///
+/// The field ``DT_Side`` decides if it is set, also for through-hole
+/// footprints (PLA-027). Without it an SMD footprint may change sides only if
+/// flipping is switched on; a through-hole footprint never (PLA-021).
+fn allowed_sides(fp: &Footprint, settings: &Settings) -> Vec<Side> {
+    let own = fp.side;
+    if !settings.can_flip {
+        return vec![own];
+    }
+    match fp.side_rule {
+        Some(SideRule::Top) => vec![Side::Top],
+        Some(SideRule::Bottom) => vec![Side::Bottom],
+        Some(SideRule::Both) => vec![own, own.other()],
+        None if settings.flip && !fp.tht => vec![own, own.other()],
+        None => vec![own],
+    }
 }
 
 fn snap(value: f64, grid: f64) -> f64 {
@@ -445,7 +532,7 @@ impl<'a> Placer<'a> {
         let rects = fps
             .iter()
             .zip(original)
-            .map(|(fp, s)| fp.courtyard.transformed(s.position, s.rotation))
+            .map(|(fp, s)| local_courtyard(fp, s.side).transformed(s.position, s.rotation))
             .collect();
         let step = settings.grid * (0.5 / settings.grid).ceil().max(1.0);
         let mut placer = Placer {
@@ -463,7 +550,8 @@ impl<'a> Placer<'a> {
                 .filter(|(_, area)| area.keepout_footprints && area.polygon.is_valid())
                 .map(|(i, _)| i)
                 .collect(),
-            rotations: Vec::with_capacity(n),
+            sides: Vec::with_capacity(n),
+            options: Vec::with_capacity(n),
             state: original.to_vec(),
             rects,
             active: vec![true; n],
@@ -474,12 +562,26 @@ impl<'a> Placer<'a> {
             groups: Vec::new(),
             fp_groups: vec![Vec::new(); n],
             group_cost: Vec::new(),
+            side_cost: vec![0.0; n],
             step,
         };
         for fp in fps {
-            placer
-                .rotations
-                .push(rotations(fp.rotation, settings.rotation_step));
+            let sides = allowed_sides(fp, settings);
+            let options = sides
+                .iter()
+                .flat_map(|&side| {
+                    let start = if side == fp.side {
+                        fp.rotation
+                    } else {
+                        flipped_rotation(fp.rotation)
+                    };
+                    rotations(start, settings.rotation_step)
+                        .into_iter()
+                        .map(move |rotation| (side, rotation))
+                })
+                .collect();
+            placer.sides.push(sides);
+            placer.options.push(options);
         }
         for (i, fp) in fps.iter().enumerate() {
             placer.bound[i] = placer.boards.iter().position(|b| b.contains(fp.position));
@@ -609,6 +711,22 @@ impl<'a> Placer<'a> {
             }
         }
         self.group_cost = (0..self.groups.len()).map(|g| self.spread(g)).collect();
+        self.side_cost = (0..self.fps.len()).map(|i| self.side_penalty(i)).collect();
+    }
+
+    /// Cost of the side the footprint is on (PLA-029). Only footprints that
+    /// may choose their side pay it.
+    fn side_penalty(&self, i: usize) -> f64 {
+        match self.settings.preferred_side {
+            Some(preferred)
+                if self.role[i] == Role::Movable
+                    && self.sides[i].len() > 1
+                    && self.state[i].side != preferred =>
+            {
+                self.settings.weights.side
+            }
+            _ => 0.0,
+        }
     }
 
     /// Does the footprint count for the costs of the others right now?
@@ -618,7 +736,8 @@ impl<'a> Placer<'a> {
 
     fn pad_position(&self, i: usize, pad: usize) -> Point {
         let s = self.state[i];
-        s.position + self.fps[i].pads[pad].position.rotate(s.rotation)
+        let fp = &self.fps[i];
+        s.position + local_point(fp, fp.pads[pad].position, s.side).rotate(s.rotation)
     }
 
     /// Half perimeter of the pads of a net, weighted.
@@ -656,6 +775,7 @@ impl<'a> Placer<'a> {
         let w = &self.settings.weights;
         w.wirelength * self.net_cost.iter().sum::<f64>()
             + w.grouping * self.group_cost.iter().sum::<f64>()
+            + self.side_cost.iter().sum::<f64>()
     }
 
     /// Costs of the nets and groups of one footprint at its current state.
@@ -667,6 +787,7 @@ impl<'a> Placer<'a> {
                     .iter()
                     .map(|&g| self.spread(g))
                     .sum::<f64>()
+            + self.side_penalty(i)
     }
 
     /// Recomputes the costs that depend on some footprints and returns the change.
@@ -695,21 +816,24 @@ impl<'a> Placer<'a> {
             delta += w.grouping * (cost - self.group_cost[g]);
             self.group_cost[g] = cost;
         }
+        for &i in moved {
+            let cost = self.side_penalty(i);
+            delta += cost - self.side_cost[i];
+            self.side_cost[i] = cost;
+        }
         delta
     }
 
     fn set_state(&mut self, i: usize, state: State) {
         self.state[i] = state;
-        self.rects[i] = self.fps[i]
-            .courtyard
-            .transformed(state.position, state.rotation);
+        self.rects[i] =
+            local_courtyard(&self.fps[i], state.side).transformed(state.position, state.rotation);
     }
 
     /// Do two footprints compete for the same room? THT footprints occupy
     /// both sides (PLA-013).
     fn share_side(&self, i: usize, j: usize) -> bool {
-        let (a, b) = (&self.fps[i], &self.fps[j]);
-        a.side == b.side || a.tht || b.tht
+        self.state[i].side == self.state[j].side || self.fps[i].tht || self.fps[j].tht
     }
 
     /// Does footprint ``i`` keep all rules at its current state? Footprints in
@@ -717,6 +841,11 @@ impl<'a> Placer<'a> {
     fn legal(&self, i: usize, ignore: &[usize]) -> bool {
         let fp = &self.fps[i];
         let rect = self.rects[i];
+        let side = self.state[i].side;
+        // On a side it may lie on (PLA-021, PLA-027).
+        if !self.sides[i].contains(&side) {
+            return false;
+        }
         // On its board (PLA-007), or on any board if it lies outside all.
         let on_board = match self.bound[i] {
             Some(b) => self.boards[b].contains_rect(&rect),
@@ -736,18 +865,28 @@ impl<'a> Placer<'a> {
         // Not in a keep-out area (PLA-012).
         for &k in &self.keepouts {
             let area = &self.board.rule_areas[k];
-            let applies = fp.tht || area.sides.contains(&fp.side);
+            let applies = fp.tht || area.sides.contains(&side);
             if applies && area.polygon.overlaps_rect(&rect) {
                 return false;
             }
         }
         // Not higher than the height areas of its side allow (PLA-025, PLA-026).
+        // The leads of a through-hole footprint must fit under the areas of
+        // the other side.
         for area in &self.board.height_areas {
-            if area.side == fp.side && area.polygon.overlaps_rect(&rect) {
-                match fp.height {
-                    Some(height) if height <= area.max_height + EPS => {}
-                    _ => return false,
-                }
+            if !area.polygon.overlaps_rect(&rect) {
+                continue;
+            }
+            let height = if area.side == side {
+                fp.height
+            } else if fp.tht {
+                Some(self.settings.lead_length)
+            } else {
+                continue;
+            };
+            match height {
+                Some(height) if height <= area.max_height + EPS => {}
+                _ => return false,
             }
         }
         // No overlap with other courtyards, keeping the spacing (PLA-011).
@@ -854,6 +993,7 @@ impl<'a> Placer<'a> {
                     snap(original.position.y, grid),
                 ),
                 rotation: original.rotation,
+                side: original.side,
             };
             self.set_state(i, snapped);
             if self.legal(i, &[]) {
@@ -895,6 +1035,7 @@ impl<'a> Placer<'a> {
                         State {
                             position: original,
                             rotation: self.fps[i].rotation,
+                            side: self.fps[i].side,
                         },
                     );
                     self.mark_failed(i);
@@ -948,12 +1089,12 @@ impl<'a> Placer<'a> {
             .map(|c| (c.x - center.x).abs().max((c.y - center.y).abs()))
             .fold(0.0, f64::max);
         let rings = (reach / step).ceil() as i64 + 1;
-        let rotations = self.rotations[i].clone();
+        let options = self.options[i].clone();
         let mut best: Option<(f64, State)> = None;
         let mut found_at = None;
         // Counts for the costs of its nets while it is being tried.
         self.active[i] = true;
-        let extent = self.fps[i].courtyard;
+        let extent = self.fps[i].courtyard; // mirroring keeps its size
         let half = extent.width().max(extent.height());
         let mut timed_out = false;
         for ring in 0..=rings {
@@ -974,8 +1115,15 @@ impl<'a> Placer<'a> {
                 if !region.inflate(half).contains(position) {
                     continue;
                 }
-                for &rotation in &rotations {
-                    self.set_state(i, State { position, rotation });
+                for &(side, rotation) in &options {
+                    self.set_state(
+                        i,
+                        State {
+                            position,
+                            rotation,
+                            side,
+                        },
+                    );
                     if !self.legal(i, &[]) {
                         continue;
                     }
@@ -1105,14 +1253,14 @@ impl<'a> Placer<'a> {
                 i,
                 State {
                     position: previous[1].position,
-                    rotation: previous[0].rotation,
+                    ..previous[0]
                 },
             );
             self.set_state(
                 j,
                 State {
                     position: previous[0].position,
-                    rotation: previous[1].rotation,
+                    ..previous[1]
                 },
             );
             let fits = self.legal(i, &[j]) && self.legal(j, &[i]) && !self.collide(i, j);
@@ -1121,18 +1269,34 @@ impl<'a> Placer<'a> {
                 self.set_state(j, previous[1]);
                 return None;
             }
-        } else if kind < 0.4 && self.rotations[i].len() > 1 {
-            let options = &self.rotations[i];
+        } else if kind < 0.4 && self.options[i].len() > self.sides[i].len() {
+            // Rotate on the current side.
+            let side = self.state[i].side;
+            let options: Vec<f64> = self.options[i]
+                .iter()
+                .filter(|(s, _)| *s == side)
+                .map(|&(_, r)| r)
+                .collect();
             let rotation = options[rng.below(options.len())];
             previous = vec![self.state[i]];
             moved = vec![i];
             self.set_state(
                 i,
                 State {
-                    position: previous[0].position,
                     rotation,
+                    ..previous[0]
                 },
             );
+            if !self.legal(i, &[]) {
+                self.set_state(i, previous[0]);
+                return None;
+            }
+        } else if kind < 0.5 && self.sides[i].len() > 1 {
+            // Flip in place, as KiCad does it left/right (PLA-021).
+            let flipped = self.flipped_state(i)?;
+            previous = vec![self.state[i]];
+            moved = vec![i];
+            self.set_state(i, flipped);
             if !self.legal(i, &[]) {
                 self.set_state(i, previous[0]);
                 return None;
@@ -1152,7 +1316,7 @@ impl<'a> Placer<'a> {
                 i,
                 State {
                     position,
-                    rotation: previous[0].rotation,
+                    ..previous[0]
                 },
             );
             if !self.legal(i, &[]) {
@@ -1170,6 +1334,20 @@ impl<'a> Placer<'a> {
             self.update_costs(&moved);
             None
         }
+    }
+
+    /// The footprint flipped in place, if the other side allows the angle
+    /// the flip gives. With a rotation step that does not divide 360 it may not.
+    fn flipped_state(&self, i: usize) -> Option<State> {
+        let state = State {
+            position: self.state[i].position,
+            rotation: flipped_rotation(self.state[i].rotation),
+            side: self.state[i].side.other(),
+        };
+        self.options[i]
+            .iter()
+            .any(|&(s, r)| s == state.side && (normalize_angle(r) - state.rotation).abs() < 1e-6)
+            .then_some(state)
     }
 
     fn collide(&self, i: usize, j: usize) -> bool {

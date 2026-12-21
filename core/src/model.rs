@@ -20,6 +20,25 @@ pub enum Side {
     Bottom,
 }
 
+impl Side {
+    /// The other side of the board.
+    pub fn other(self) -> Side {
+        match self {
+            Side::Top => Side::Bottom,
+            Side::Bottom => Side::Top,
+        }
+    }
+}
+
+/// Sides the user allows for one footprint (PLA-027), from the field ``DT_Side``.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SideRule {
+    Top,
+    Bottom,
+    Both,
+}
+
 fn both_sides() -> Vec<Side> {
     vec![Side::Top, Side::Bottom]
 }
@@ -77,6 +96,10 @@ pub struct Footprint {
     /// Tracks or vias end at a pad of this footprint (PLA-005).
     #[serde(default)]
     pub routed: bool,
+    /// Sides the user allows for this footprint (PLA-027). Overrides the
+    /// default of the settings, also for through-hole footprints.
+    #[serde(default)]
+    pub side_rule: Option<SideRule>,
 }
 
 /// A pad of a footprint.
@@ -174,6 +197,9 @@ pub struct Weights {
     pub wirelength: f64,
     /// Footprints of a sheet or group close together (PLA-034).
     pub grouping: f64,
+    /// Cost of one footprint on the side that is not preferred, in mm of
+    /// wire length (PLA-029).
+    pub side: f64,
 }
 
 impl Default for Weights {
@@ -181,6 +207,7 @@ impl Default for Weights {
         Self {
             wirelength: 1.0,
             grouping: 0.3,
+            side: 10.0,
         }
     }
 }
@@ -206,6 +233,16 @@ pub struct Settings {
     pub iterations: Option<u64>,
     pub weights: Weights,
     pub routed: RoutedPolicy,
+    /// SMD footprints may be flipped to the other side (PLA-021). Off by default.
+    pub flip: bool,
+    /// The plugin can flip footprints at all (KiCad 10.0.6 and later). If not,
+    /// every footprint stays on its side, whatever the rules allow.
+    pub can_flip: bool,
+    /// Side footprints that may lie on both sides should go to (PLA-029).
+    pub preferred_side: Option<Side>,
+    /// How far the leads of a through-hole footprint stick out on the other
+    /// side, in mm. They must fit under the height areas there (PLA-026).
+    pub lead_length: f64,
 }
 
 impl Default for Settings {
@@ -221,6 +258,10 @@ impl Default for Settings {
             iterations: None,
             weights: Weights::default(),
             routed: RoutedPolicy::Keep,
+            flip: false,
+            can_flip: true,
+            preferred_side: Some(Side::Top),
+            lead_length: 1.5,
         }
     }
 }

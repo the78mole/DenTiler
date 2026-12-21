@@ -7,7 +7,7 @@ footprints in one commit, so a single undo step reverts the placement
 (PLA-040). Afterwards it reports what it did, which footprints found no place
 and the figures before and after (PLA-042, PLA-043).
 
-@relation(PCB-002, ARCH-012, PLA-001, PLA-040, PLA-042, PLA-043, scope=file)
+@relation(PCB-002, ARCH-012, PLA-001, PLA-021, PLA-027, PLA-040, PLA-042, PLA-043, scope=file)
 """
 
 from __future__ import annotations
@@ -94,6 +94,11 @@ def note_text(note: dict) -> str:
         return _("Placed without a trial run of DiggerRouter; the room for tracks is estimated.")
     if code == "unsupported_area_source":
         return _("Rule area {area}: component classes and design blocks are not supported yet.").format(area=detail)
+    if code == "flip_unavailable":
+        return _(
+            "These footprints belong on the other side by their field DT_Side, but flipping needs "
+            "KiCad 10.0.6 or later: {references}"
+        ).format(references=detail)
     if code == "nothing_to_place":
         return _("There are no footprints to place in this scope.")
     return f"{code} {detail}".strip()
@@ -102,6 +107,10 @@ def note_text(note: dict) -> str:
 def summary(result: dict) -> list[str]:
     """Lines of the report after a placement."""
     lines = [_("Moved footprints: {count}").format(count=len(result["placements"]))]
+    flipped = [item for item in result["placements"] if item.get("flipped")]
+    if flipped:
+        references = ", ".join(item["reference"] or item["id"] for item in flipped)
+        lines.append(_("Flipped to the other side: {references}").format(references=references))
     no_room = [item for item in result["unplaced"] if item.get("reason") != "time_limit"]
     late = [item for item in result["unplaced"] if item.get("reason") == "time_limit"]
     if no_room:
@@ -132,9 +141,10 @@ def place(say) -> int:
     from kipy import KiCad
     from kipy.board_types import FootprintInstance
 
-    from dentiler.board_model import apply_placements, read_board
+    from dentiler.board_model import apply_placements, can_flip, read_board
     from dentiler.core import CoreError, CoreNotFoundError, require_protocol, run_core
-    from dentiler.settings import placement_settings
+    from dentiler.kicad_backend import kicad_version
+    from dentiler.settings import core_settings, placement_settings
 
     try:
         board = KiCad().get_board()
@@ -147,13 +157,16 @@ def place(say) -> int:
         say(_("Placement cancelled."))
         return 0
     say(_("Placing: {scope}").format(scope=scope_label(scope)))
-    settings = placement_settings()
+    placement = placement_settings()
+    settings = core_settings(placement)
     try:
-        model, footprints = read_board(board, zone_net_weight=settings.pop("zone_net_weight"))
+        model, footprints = read_board(board, zone_net_weight=placement["zone_net_weight"])
     except Exception as error:  # noqa: BLE001
         say(_("The board cannot be read: {error}").format(error=error))
         return 1
-    settings.update(scope=scope, selection=selected)
+    settings.update(scope=scope, selection=selected, can_flip=can_flip(board, kicad_version()))
+    if placement["flip"] and not settings["can_flip"]:
+        say(_("Flipping footprints needs KiCad 10.0.6 or later; all footprints stay on their side."))
     try:
         require_protocol()
         result = run_core(

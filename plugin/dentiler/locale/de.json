@@ -80,5 +80,20 @@
   "Settings...": "Einstellungen...",
   "Settings saved.": "Einstellungen gespeichert.",
   "Settings not changed.": "Einstellungen nicht geändert.",
-  "Cancel": "Abbrechen"
+  "Cancel": "Abbrechen",
+  "Allow flipping SMD footprints to the other side": "SMD-Bauteile dürfen auf die andere Seite gewendet werden",
+  "Bottom": "Unterseite",
+  "Top": "Oberseite",
+  "Cost of one footprint on the side that is not preferred, as wire length. Only counts if flipping is allowed.": "Kosten eines Bauteils auf der Seite, die nicht bevorzugt ist, als Leitungslänge. Zählt nur, wenn Wenden erlaubt ist.",
+  "Flipped to the other side: {references}": "Auf die andere Seite gewendet: {references}",
+  "Flipping footprints needs KiCad 10.0.6 or later; all footprints stay on their side.": "Bauteile wenden geht erst ab KiCad 10.0.6; alle Bauteile bleiben auf ihrer Seite.",
+  "Footprint on the other side": "Bauteil auf der anderen Seite",
+  "Footprints that may lie on both sides go here unless the other side is much better.": "Bauteile, die auf beide Seiten dürfen, kommen hierhin, außer die andere Seite ist deutlich besser.",
+  "How far the leads of through-hole footprints stick out on the other side. They must fit under the height areas there.": "Wie weit die Beinchen von Durchsteckbauteilen auf der Gegenseite herausragen. Sie müssen unter die Höhenbereiche dort passen.",
+  "Lead length of through-hole parts": "Beinchenlänge von Durchsteckbauteilen",
+  "No preference": "Keine Vorliebe",
+  "Preferred side": "Vorzugsseite",
+  "Sides": "Seiten",
+  "These footprints belong on the other side by their field DT_Side, but flipping needs KiCad 10.0.6 or later: {references}": "Diese Bauteile gehören laut ihrem Feld DT_Side auf die andere Seite, Wenden geht aber erst ab KiCad 10.0.6: {references}",
+  "Through-hole footprints change sides only if their field DT_Side allows it. Flipping needs KiCad 10.0.6 or later.": "Durchsteckbauteile wechseln die Seite nur, wenn ihr Feld DT_Side es erlaubt. Wenden geht erst ab KiCad 10.0.6."
 }
