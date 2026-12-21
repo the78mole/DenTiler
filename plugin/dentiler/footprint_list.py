@@ -5,16 +5,19 @@ locked, whether it is a through-hole footprint, the allowed side (field
 ``DT_Side``, PLA-027), the height (field ``DT_Height``, PLA-026) and the
 schematic sheet. In the list the user sets the allowed side of the selected
 footprints, places one footprint by hand (PCB-004) or starts the placement
-of the selected footprints.
+of the selected footprints. The list opens with the selection of the PCB
+editor, can take it over again later and stays open while it places
+(PCB-006).
 
 The rows are built by plain functions that can be tested without wxPython;
 :func:`show_footprint_list` draws them.
 
-@relation(PCB-003, PCB-004, PLA-026, PLA-027, scope=file)
+@relation(PCB-003, PCB-004, PCB-006, PLA-026, PLA-027, scope=file)
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -137,7 +140,24 @@ def needs_height(row: Row, has_height_areas: bool) -> bool:
     return has_height_areas and row.height is None and not row.locked
 
 
+def hidden_by_filter(rows: list[Row], ids: list[str], text: str) -> bool:
+    """Does the filter hide one of the footprints with these KIIDs?
+
+    Taking over the selection of the PCB editor clears the filter then, so
+    every selected footprint is shown and selected (PCB-006).
+    """
+    wanted = set(ids)
+    return any(row.id in wanted and not matches(row, text) for row in rows)
+
+
 # --- kicad-python -----------------------------------------------------------
+
+
+def editor_selection(board: Any) -> list[str]:
+    """KIIDs of the footprints selected in the PCB editor (PCB-006)."""
+    from kipy.board_types import FootprintInstance
+
+    return [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
 
 
 def set_side_field(footprint: Any, rule: str | None) -> None:
@@ -223,15 +243,30 @@ def cells(row: Row, flip: bool, can_flip: bool = True) -> list[str]:
 
 
 def show_footprint_list(
-    board: Any, model: dict, footprints: dict[str, Any], flip: bool, has_height_areas: bool, can_flip: bool = True
+    board: Any,
+    model: dict,
+    footprints: dict[str, Any],
+    flip: bool,
+    has_height_areas: bool,
+    can_flip: bool = True,
+    *,
+    selected: list[str] | None = None,
+    editor_selection: Callable[[], list[str]] | None = None,
+    place_selected: Callable[[list[str]], tuple[int, list[str], tuple[dict, dict[str, Any]] | None]] | None = None,
 ):
     """Shows the list. Returns what the user chose to do next.
 
-    ``("place", [kiid, ...])`` to place the selected footprints,
     ``("move", kiid)`` to place one footprint by hand, ``None`` to close.
     A ``wx.App`` must exist.
 
-    @relation(PCB-003, PCB-004, scope=function)
+    ``selected`` are the KIIDs selected when the window opens,
+    ``editor_selection`` reads the selection of the PCB editor again.
+    ``place_selected`` places footprints while the window stays open; it
+    returns the exit code, the lines of the report and the board read
+    afresh as ``(model, footprints)`` or ``None``. ``footprints`` is updated
+    in place then (PCB-006).
+
+    @relation(PCB-003, PCB-004, PCB-006, scope=function)
     """
     import wx
 
@@ -255,6 +290,15 @@ def show_footprint_list(
     search = wx.SearchCtrl(dialog)
     search.SetDescriptiveText(_("Filter by reference, value or sheet"))
     outer.Add(search, 0, wx.EXPAND | wx.ALL, 8)
+
+    pick_row = wx.BoxSizer(wx.HORIZONTAL)
+    editor_button = wx.Button(dialog, label=_("Take over editor selection"))
+    all_button = wx.Button(dialog, label=_("Select all"))
+    none_button = wx.Button(dialog, label=_("Select none"))
+    pick_row.Add(editor_button, 0, wx.RIGHT, 8)
+    pick_row.Add(all_button, 0, wx.RIGHT, 8)
+    pick_row.Add(none_button, 0)
+    outer.Add(pick_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
     table = wx.ListCtrl(dialog, style=wx.LC_REPORT | wx.BORDER_SUNKEN)
     for index, key in enumerate(COLUMNS):
@@ -296,8 +340,9 @@ def show_footprint_list(
             index = table.GetNextSelected(index)
         return result
 
-    def fill() -> None:
-        keep = {row.id for row in selected_rows()}
+    def fill(keep: set[str] | None = None) -> None:
+        if keep is None:
+            keep = {row.id for row in selected_rows()}
         shown[:] = [row for row in rows if matches(row, search.GetValue())]
         table.Freeze()
         table.DeleteAllItems()
@@ -312,6 +357,9 @@ def show_footprint_list(
                 table.Select(index)
         for column in range(len(COLUMNS)):
             table.SetColumnWidth(column, wx.LIST_AUTOSIZE_USEHEADER)
+        first = table.GetFirstSelected()
+        if first != -1:
+            table.EnsureVisible(first)
         table.Thaw()
         missing = sum(1 for row in rows if needs_height(row, has_height_areas))
         text = _("{shown} of {total} footprints").format(shown=len(shown), total=len(rows))
@@ -320,8 +368,30 @@ def show_footprint_list(
         status.SetLabel(text)
         update_buttons()
 
+    def select(ids: list[str]) -> None:
+        """Selects exactly these footprints; clears the filter if it hides one (PCB-006)."""
+        if hidden_by_filter(rows, ids, search.GetValue()):
+            search.ChangeValue("")
+        fill(set(ids))
+
+    def take_over(_event=None) -> None:
+        try:
+            ids = editor_selection() if editor_selection else []
+        except Exception as error:  # noqa: BLE001 - every cause is reported
+            wx.MessageBox(_("The selection of the PCB editor cannot be read: {error}").format(error=error),
+                          "DenTiler", wx.OK | wx.ICON_ERROR, dialog)
+            return
+        select(ids)
+
+    def select_all(_event=None) -> None:
+        fill({row.id for row in shown})
+
+    def select_none(_event=None) -> None:
+        fill(set())
+
     def update_buttons(_event=None) -> None:
         chosen = selected_rows()
+        editor_button.Enable(editor_selection is not None)
         apply_button.Enable(bool(chosen))
         place_button.Enable(any(not row.locked for row in chosen))
         move_button.Enable(len(chosen) == 1 and not chosen[0].locked)
@@ -342,8 +412,26 @@ def show_footprint_list(
         fill()
 
     def place(_event=None) -> None:
-        outcome[0] = ("place", [row.id for row in selected_rows() if not row.locked])
-        dialog.EndModal(wx.ID_OK)
+        """Places the selected footprints; the window stays open (PCB-006)."""
+        chosen = {row.id for row in selected_rows()}
+        ids = [row.id for row in selected_rows() if not row.locked]
+        if not ids or place_selected is None:
+            return
+        # The progress window runs its own event loop; the list must not take clicks meanwhile.
+        dialog.Disable()
+        try:
+            code, lines, fresh = place_selected(ids)
+        finally:
+            dialog.Enable()
+            dialog.Raise()
+        if fresh is not None:
+            new_model, new_footprints = fresh
+            footprints.clear()
+            footprints.update(new_footprints)
+            rows[:] = rows_from_model(new_model, footprints)
+        fill(chosen)
+        if lines:
+            wx.MessageBox("\n".join(lines), "DenTiler", wx.OK | (wx.ICON_ERROR if code else wx.ICON_INFORMATION), dialog)
 
     def move(_event=None) -> None:
         chosen = selected_rows()
@@ -380,6 +468,9 @@ def show_footprint_list(
     apply_button.Bind(wx.EVT_BUTTON, apply)
     place_button.Bind(wx.EVT_BUTTON, place)
     move_button.Bind(wx.EVT_BUTTON, move)
+    editor_button.Bind(wx.EVT_BUTTON, take_over)
+    all_button.Bind(wx.EVT_BUTTON, select_all)
+    none_button.Bind(wx.EVT_BUTTON, select_none)
     def edit_settings(_event=None) -> None:
         if show_settings(dialog):
             flipping[0] = settings.placement_settings()["flip"]
@@ -387,7 +478,7 @@ def show_footprint_list(
 
     settings_button.Bind(wx.EVT_BUTTON, edit_settings)
 
-    fill()
+    fill(set(selected or []))
     dialog.SetSizer(outer)
     dialog.SetSize((900, 600))
     dialog.CentreOnScreen()

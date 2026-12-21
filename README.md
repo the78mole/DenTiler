@@ -117,8 +117,11 @@ reference, value, side, locked, through-hole, allowed side, height
   (as in the settings, top only, bottom only, both sides) in one undo step.
 - **Place by hand** (or double click) hangs the footprint at the mouse
   pointer in the PCB editor: click to drop it, Escape to cancel.
+- The list opens with the footprints selected in the PCB editor. **Take
+  over editor selection** fetches that selection again, **Select all** and
+  **Select none** do what they say (all means all the filter shows).
 - **Place selected** places the selected footprints like **Place
-  footprints**.
+  footprints**. The list stays open and shows the board afterwards.
 - Right click offers the same commands; the filter searches reference,
   value and sheet.
 
