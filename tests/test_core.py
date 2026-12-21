@@ -314,3 +314,12 @@ def test_empty_report_shows_no_window(monkeypatch):
     monkeypatch.setattr(wx_check, "wx_problem", lambda: asked.append("wx") or "no wx")
     assert dentiler_place.report(lambda say: 0) == 0
     assert asked == []
+
+
+def test_payload_that_is_not_json_starts_no_core(built_core, monkeypatch):
+    """@relation(PLA-041, scope=function)"""
+    started = []
+    monkeypatch.setattr(core.subprocess, "Popen", lambda *args, **kwargs: started.append(args))
+    with pytest.raises(TypeError):
+        core.run_core_with_progress("place", {"board": object()}, lambda event: True)
+    assert started == []

@@ -237,6 +237,9 @@ def run_core_with_progress(
     """
     path = check_core_path(path) if path else find_core()
     request = {"schema": SCHEMA, "command": command, **(payload or {})}
+    # Serialised before the core starts, so a payload that is not JSON
+    # cannot leave a core behind that waits for its input.
+    text = json.dumps(request, separators=(",", ":"))
     # Same safety as run_core(): no shell, fixed arguments, checked program.
     process = subprocess.Popen(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         [str(path), "run"],
@@ -262,7 +265,7 @@ def run_core_with_progress(
     for reader in readers:
         reader.start()
     try:
-        process.stdin.write(json.dumps(request, separators=(",", ":")))
+        process.stdin.write(text)
         process.stdin.close()
     except OSError:
         pass  # the core ended early; its output tells why
