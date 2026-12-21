@@ -40,8 +40,14 @@ class Row:
     height: float | None
     sheet: str | None
 
-    def allowed_sides(self, flip: bool) -> list[str]:
-        """Sides the placement may put the footprint on (PLA-021, PLA-027)."""
+    def allowed_sides(self, flip: bool, can_flip: bool = True) -> list[str]:
+        """Sides the placement may put the footprint on (PLA-021, PLA-027).
+
+        Without ``can_flip`` (KiCad before 10.0.6) every footprint stays on
+        its side, as in the core.
+        """
+        if not can_flip:
+            return [self.side]
         if self.side_rule in ("top", "bottom"):
             return [self.side_rule]
         if self.side_rule == "both" or (flip and not self.tht):
@@ -62,10 +68,12 @@ def side_label(side: str) -> str:
     return {"top": _("Top"), "bottom": _("Bottom")}[side]
 
 
-def allowed_text(row: Row, flip: bool) -> str:
+def allowed_text(row: Row, flip: bool, can_flip: bool = True) -> str:
     """Column "Allowed side": the field if set, otherwise what the settings give."""
-    sides = row.allowed_sides(flip)
+    sides = row.allowed_sides(flip, can_flip)
     text = _("Both sides") if len(sides) == 2 else side_label(sides[0])
+    if not can_flip and row.side_rule not in (None, row.side):
+        return _("{sides} (flipping needs KiCad 10.0.6)").format(sides=text)
     if row.side_rule is None:
         return _("{sides} (settings)").format(sides=text)
     return text
@@ -155,6 +163,16 @@ def set_side_field(footprint: Any, rule: str | None) -> None:
     definition.add_item(field)
 
 
+def fresh_footprints(board: Any, ids: list[str]) -> list[Any]:
+    """The footprints with these KIIDs as the board has them now.
+
+    The list stays open while the user works in KiCad; writing an older copy
+    back would undo moves or edits made meanwhile.
+    """
+    wanted = set(ids)
+    return [footprint for footprint in board.get_footprints() if footprint.id.value in wanted]
+
+
 def write_side_rules(board: Any, footprints: list[Any], rule: str | None, message: str) -> int:
     """Sets ``DT_Side`` of footprints in one commit, so one undo step reverts it (PLA-027)."""
     if not footprints:
@@ -190,7 +208,7 @@ def column_label(key: str) -> str:
     }[key]
 
 
-def cells(row: Row, flip: bool) -> list[str]:
+def cells(row: Row, flip: bool, can_flip: bool = True) -> list[str]:
     yes, no = _("yes"), ""
     return [
         row.reference,
@@ -198,13 +216,15 @@ def cells(row: Row, flip: bool) -> list[str]:
         side_label(row.side),
         yes if row.locked else no,
         yes if row.tht else no,
-        allowed_text(row, flip),
+        allowed_text(row, flip, can_flip),
         height_text(row),
         row.sheet or "",
     ]
 
 
-def show_footprint_list(board: Any, model: dict, footprints: dict[str, Any], flip: bool, has_height_areas: bool):
+def show_footprint_list(
+    board: Any, model: dict, footprints: dict[str, Any], flip: bool, has_height_areas: bool, can_flip: bool = True
+):
     """Shows the list. Returns what the user chose to do next.
 
     ``("place", [kiid, ...])`` to place the selected footprints,
@@ -282,7 +302,7 @@ def show_footprint_list(board: Any, model: dict, footprints: dict[str, Any], fli
         table.Freeze()
         table.DeleteAllItems()
         for index, row in enumerate(shown):
-            values = cells(row, flipping[0])
+            values = cells(row, flipping[0], can_flip)
             table.InsertItem(index, values[0])
             for column, text in enumerate(values[1:], start=1):
                 table.SetItem(index, column, text)
@@ -309,9 +329,10 @@ def show_footprint_list(board: Any, model: dict, footprints: dict[str, Any], fli
     def apply(_event=None) -> None:
         chosen = selected_rows()
         rule = SIDE_RULES[side_choice.GetSelection()]
-        items = [footprints[row.id] for row in chosen if row.id in footprints]
         try:
+            items = fresh_footprints(board, [row.id for row in chosen])
             write_side_rules(board, items, rule, _("DenTiler: set allowed side"))
+            footprints.update({item.id.value: item for item in items})
         except Exception as error:  # noqa: BLE001 - every cause is reported
             wx.MessageBox(_("The field DT_Side cannot be written: {error}").format(error=error), "DenTiler",
                           wx.OK | wx.ICON_ERROR, dialog)

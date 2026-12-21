@@ -123,5 +123,6 @@
   "yes": "ja",
   "{count} without DT_Height (red), kept out of height areas": "{count} ohne DT_Height (rot), bleiben aus Höhenbereichen heraus",
   "{shown} of {total} footprints": "{shown} von {total} Bauteilen",
-  "{sides} (settings)": "{sides} (Einstellungen)"
+  "{sides} (settings)": "{sides} (Einstellungen)",
+  "{sides} (flipping needs KiCad 10.0.6)": "{sides} (Wenden erst ab KiCad 10.0.6)"
 }
