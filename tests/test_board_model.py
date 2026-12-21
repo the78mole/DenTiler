@@ -314,12 +314,28 @@ class FakeBoard:
 
     def update_items(self, items):
         self.calls.append(("update", [item.id.value for item in items]))
+        # What KiCad receives: the footprints as they are sent over the API.
+        self.sent = [FootprintInstance(item.proto) for item in items]
 
     def flip_items(self, items):
+        """Flips left/right at x = 0 and answers like kicad-python 0.9.3 does.
+
+        It copies the new state into the item passed in and returns a fresh one.
+        """
         self.calls.append(("flip", [item.id.value for item in items]))
+        flipped = []
         for item in items:
-            item.layer = BoardLayer.BL_B_Cu if item.layer == BoardLayer.BL_F_Cu else BoardLayer.BL_F_Cu
-        return [item for item in items if item.id.value != "refuse"]
+            if item.id.value == "refuse":
+                continue
+            updated = FootprintInstance(item.proto)
+            updated.layer = BoardLayer.BL_B_Cu if item.layer == BoardLayer.BL_F_Cu else BoardLayer.BL_F_Cu
+            updated.proto.position.x_nm = -item.position.x
+            for pad in updated.definition.pads:
+                pad.position = Vector2.from_xy(-pad.position.x, pad.position.y)
+            updated.proto.orientation.CopyFrom(Angle.from_degrees(180.0 - item.orientation.degrees).proto)
+            item.proto.CopyFrom(updated.proto)
+            flipped.append(FootprintInstance(updated.proto))
+        return flipped
 
     def push_commit(self, commit, message):
         self.calls.append(("push", message))
@@ -360,7 +376,24 @@ def test_flips_are_in_the_same_commit():
     ]
     assert bm.apply_placements(board, {"k7": stay, "k8": flip}, placements, "DenTiler") == 2
     assert board.calls == ["begin", ("flip", ["k8"]), ("update", ["k7", "k8"]), ("push", "DenTiler")]
-    assert flip.layer == BoardLayer.BL_B_Cu and flip.orientation.degrees == 180.0
+    sent = board.sent[1]
+    assert sent.layer == BoardLayer.BL_B_Cu and sent.orientation.degrees == 180.0
+
+
+def test_pads_of_a_flipped_footprint_move_with_it():
+    """The pads go to the new position, not stay where the flip put them.
+
+    @relation(PLA-021, scope=function)
+    """
+    fp = make_footprint("k12", "R12", 50, 10, pads=[(1, 0, "A")])
+    board = FakeBoard()
+    placements = [{"id": "k12", "position": [20.0, 5.0], "rotation": 0.0, "side": "bottom", "flipped": True}]
+    assert bm.apply_placements(board, {"k12": fp}, placements, "DenTiler") == 1
+    sent = board.sent[0]
+    assert sent.layer == BoardLayer.BL_B_Cu
+    assert (sent.position.x, sent.position.y) == (20_000_000, 5_000_000)
+    pad = sent.definition.pads[0].position
+    assert (pad.x, pad.y) == (21_000_000, 5_000_000)
 
 
 def test_flip_follows_the_side_the_footprint_has_now():

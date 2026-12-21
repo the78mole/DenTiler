@@ -576,6 +576,8 @@ def apply_placements(board: Any, footprints: dict[str, Any], placements: list[di
     If a placement names its target ``side``, the flip follows the side the
     footprint has now, not ``flipped``: the user may have flipped it in the
     editor while the core ran.
+
+    Returns the number of footprints moved.
     """
     from kipy.geometry import Angle, Vector2
 
@@ -590,10 +592,14 @@ def apply_placements(board: Any, footprints: dict[str, Any], placements: list[di
     try:
         to_flip = [footprint for footprint, placement in chosen if needs_flip(footprint, placement)]
         if to_flip:
-            flipped = {item.id.value for item in board.flip_items(to_flip)}
+            flipped = {item.id.value: item for item in board.flip_items(to_flip)}
             missing = [footprint.reference_field.text.value for footprint in to_flip if footprint.id.value not in flipped]
             if missing:
                 raise RuntimeError("KiCad did not flip: " + ", ".join(missing))
+            # Move the footprints KiCad returns, not the ones passed in: kicad-python copies
+            # the flipped state into those, but their pads and graphics keep a stale copy and
+            # would stay where the flip put them while only the anchor moves.
+            chosen = [(flipped.get(footprint.id.value, footprint), placement) for footprint, placement in chosen]
         for footprint, placement in chosen:
             x, y = placement["position"]
             footprint.position = Vector2.from_xy(round(x * NM), round(y * NM))
