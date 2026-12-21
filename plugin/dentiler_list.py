@@ -24,7 +24,8 @@ def footprint_list(say) -> int:
     import wx
     from kipy import KiCad
 
-    from dentiler.board_model import read_board
+    from dentiler.board_model import can_flip, read_board
+    from dentiler.kicad_backend import kicad_version
     from dentiler.footprint_list import show_footprint_list
     from dentiler.settings import placement_settings
 
@@ -37,7 +38,9 @@ def footprint_list(say) -> int:
         return 1
     app = wx.App(False)
     try:
-        outcome = show_footprint_list(board, model, footprints, placement["flip"], bool(model["height_areas"]))
+        outcome = show_footprint_list(
+            board, model, footprints, placement["flip"], bool(model["height_areas"]), can_flip(board, kicad_version())
+        )
     finally:
         app.Destroy()
     if outcome is None:

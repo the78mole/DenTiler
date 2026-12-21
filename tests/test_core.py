@@ -299,3 +299,18 @@ def test_progress_text():
         "Finding a first place: 2 of 7 footprints"
     )
     assert dentiler_place.progress_text({"phase": "optimise"}) == "Optimising the placement..."
+
+
+def test_empty_report_shows_no_window(monkeypatch):
+    """Closing the footprint list says nothing, so no empty window appears.
+
+    @relation(ARCH-006, scope=function)
+    """
+    import dentiler_place
+    from dentiler import kicad_backend, wx_check
+
+    asked = []
+    monkeypatch.setattr(kicad_backend, "kicad_version", lambda: asked.append("version") or (9, 0, 0))
+    monkeypatch.setattr(wx_check, "wx_problem", lambda: asked.append("wx") or "no wx")
+    assert dentiler_place.report(lambda say: 0) == 0
+    assert asked == []

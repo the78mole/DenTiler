@@ -307,7 +307,7 @@ def report(action) -> int:
     from dentiler.kicad_backend import kicad_version, shows_plugin_output
     from dentiler.wx_check import wx_problem
 
-    if not shows_plugin_output(kicad_version()) and not wx_problem():
+    if lines and not shows_plugin_output(kicad_version()) and not wx_problem():
         # Before KiCad 10.0.1 the user would not see the output (ARCH-006).
         import wx
 

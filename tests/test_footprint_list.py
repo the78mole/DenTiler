@@ -84,3 +84,35 @@ def test_side_rule_labels():
     assert [fl.side_rule_label(rule) for rule in fl.SIDE_RULES] == [
         "As in the settings", "Top only", "Bottom only", "Both sides"
     ]
+
+
+def test_without_flipping_every_footprint_keeps_its_side():
+    """KiCad before 10.0.6 cannot flip; the list shows what the core will do.
+
+    @relation(PCB-003, PLA-021, PLA-027, scope=function)
+    """
+    rows = fl.rows_from_model(
+        {"footprints": [model_footprint("a", "J1", tht=True, side_rule="bottom"), model_footprint("b", "R1")]}, {}
+    )
+    j1, r1 = rows
+    assert j1.allowed_sides(True, can_flip=False) == ["top"]
+    assert fl.allowed_text(j1, True, can_flip=False) == "Top (flipping needs KiCad 10.0.6)"
+    assert fl.allowed_text(r1, True, can_flip=False) == "Top (settings)"
+
+
+def test_fresh_footprints_come_from_the_board():
+    """@relation(PCB-003, scope=function)"""
+
+    class Kiid:
+        def __init__(self, value):
+            self.value = value
+
+    class Footprint:
+        def __init__(self, value):
+            self.id = Kiid(value)
+
+    class Board:
+        def get_footprints(self):
+            return [Footprint("a"), Footprint("b"), Footprint("c")]
+
+    assert [fp.id.value for fp in fl.fresh_footprints(Board(), ["c", "a"])] == ["a", "c"]
