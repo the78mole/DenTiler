@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 
+from dentiler.errors import error_text
 from dentiler.i18n import _
 
 
@@ -39,7 +40,7 @@ def footprint_list(say) -> int:
         board = KiCad().get_board()
         model, footprints = read()
     except Exception as error:  # noqa: BLE001 - every cause is reported
-        say(_("The board cannot be read: {error}").format(error=error))
+        say(_("The board cannot be read: {error}").format(error=error_text(error)))
         return 1
     try:
         selected = editor_selection(board)
@@ -53,7 +54,7 @@ def footprint_list(say) -> int:
         try:
             fresh = read()
         except Exception as error:  # noqa: BLE001
-            lines.append(_("The board cannot be read: {error}").format(error=error))
+            lines.append(_("The board cannot be read: {error}").format(error=error_text(error)))
             fresh = None
         return code, lines, fresh
 
@@ -81,7 +82,7 @@ def footprint_list(say) -> int:
             # KiCad hangs the footprint at the mouse pointer: click to drop, Escape to cancel (PCB-004).
             board.interactive_move(footprint.id)
         except Exception as error:  # noqa: BLE001
-            say(_("The footprint cannot be moved by hand: {error}").format(error=error))
+            say(_("The footprint cannot be moved by hand: {error}").format(error=error_text(error)))
             return 1
     return 0
 

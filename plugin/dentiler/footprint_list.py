@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import board_model
+from .errors import error_text
 from .i18n import _
 
 #: Choices for the allowed side in the order of the window; ``None`` removes
@@ -159,10 +160,80 @@ def after_take_over(rows: list[Row], ids: list[str], text: str) -> tuple[str, se
 
 
 def editor_selection(board: Any) -> list[str]:
-    """KIIDs of the footprints selected in the PCB editor (PCB-006)."""
-    from kipy.board_types import FootprintInstance
+    """KIIDs of the footprints selected in the PCB editor (PCB-006).
 
-    return [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
+    ``Board.get_selection()`` of kicad-python fails with an empty
+    ``AssertionError`` as soon as the selection holds a field, e.g. a
+    reference text clicked on the board, since kicad-python does not count
+    fields as board items. So the selection is asked for directly and
+    every item KiCad sends is unpacked on its own; items that kicad-python
+    cannot unpack are skipped.
+    """
+    from kipy.proto.common.commands import editor_commands_pb2
+    from kipy.util.proto import unpack_any
+
+    command = editor_commands_pb2.GetSelection()
+    command.header.document.CopyFrom(board.document)
+    response = board._kicad.send(command, editor_commands_pb2.SelectionResponse)
+    messages = []
+    for item in response.items:
+        try:
+            messages.append(unpack_any(item))
+        except (NotImplementedError, ValueError):
+            continue
+    return selected_footprints(messages, board.get_footprints)
+
+
+def _kiid(message: Any, name: str) -> str | None:
+    try:
+        if not message.HasField(name):
+            return None
+        return getattr(message, name).value or None
+    except (AttributeError, ValueError):  # no such field, or not a KIID
+        return None
+
+
+def _part_kiid(item: Any) -> str:
+    proto = item.proto
+    if proto.DESCRIPTOR.name == "Field":
+        return proto.text.id.value
+    return proto.id.value
+
+
+def selected_footprints(messages: list[Any], footprints: Callable[[], list[Any]]) -> list[str]:
+    """KIIDs of the footprints that the selected items belong to (PCB-006).
+
+    ``messages`` are the protobuf messages of the selection. A selected
+    footprint counts itself; a selected pad, field or text counts the
+    footprint it belongs to. ``footprints`` returns the footprints of the
+    board and is only called if such items are selected.
+    """
+    from kipy.proto.board import board_types_pb2
+
+    result: list[str] = []
+    others: set[str] = set()
+    for message in messages:
+        if isinstance(message, board_types_pb2.Field):
+            # The id of a field only counts within its footprint; its text carries the KIID.
+            message = message.text
+        kiid = _kiid(message, "id")
+        if isinstance(message, board_types_pb2.FootprintInstance):
+            if kiid and kiid not in result:
+                result.append(kiid)
+            continue
+        others.update(value for value in (kiid, _kiid(message, "parent")) if value)
+    if not others:
+        return result
+    for footprint in footprints():
+        kiid = footprint.id.value
+        if kiid in result:
+            continue
+        parts = {kiid}
+        parts.update(_part_kiid(item) for item in footprint.texts_and_fields)
+        parts.update(pad.id.value for pad in footprint.definition.pads)
+        if parts & others:
+            result.append(kiid)
+    return result
 
 
 def set_side_field(footprint: Any, rule: str | None) -> None:
@@ -384,7 +455,7 @@ def show_footprint_list(
         try:
             ids = editor_selection() if editor_selection else []
         except Exception as error:  # noqa: BLE001 - every cause is reported
-            wx.MessageBox(_("The selection of the PCB editor cannot be read: {error}").format(error=error),
+            wx.MessageBox(_("The selection of the PCB editor cannot be read: {error}").format(error=error_text(error)),
                           "DenTiler", wx.OK | wx.ICON_ERROR, dialog)
             return
         select(ids)
@@ -410,7 +481,7 @@ def show_footprint_list(
             write_side_rules(board, items, rule, _("DenTiler: set allowed side"))
             footprints.update({item.id.value: item for item in items})
         except Exception as error:  # noqa: BLE001 - every cause is reported
-            wx.MessageBox(_("The field DT_Side cannot be written: {error}").format(error=error), "DenTiler",
+            wx.MessageBox(_("The field DT_Side cannot be written: {error}").format(error=error_text(error)), "DenTiler",
                           wx.OK | wx.ICON_ERROR, dialog)
             return
         for row in chosen:
