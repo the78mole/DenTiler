@@ -539,3 +539,82 @@ def test_copper_layers_as_digger_board_names_them():
     assert bm.copper_layers(Board(4)) == [{"name": "F.Cu"}, {"name": "In1.Cu"}, {"name": "In2.Cu"}, {"name": "B.Cu"}]
     assert bm.copper_layers(Board(None)) == [{"name": "F.Cu"}, {"name": "B.Cu"}]
     assert bm.zone_layers([BoardLayer.BL_B_Cu, BoardLayer.BL_In1_Cu]) == ["B.Cu"]
+
+
+def test_read_board_output_is_placed_by_the_core(monkeypatch):
+    """What :func:`read_board` writes is what the built core reads (ARCH-003): the pads of all
+    footprints move to the board, the footprints name them by ID, copper zones carry their net.
+
+    @relation(ARCH-003, ARCH-007, PLA-033, scope=function)
+    """
+    import os
+
+    from dentiler import core
+
+    built = ROOT / "target" / "debug" / core.executable_name()
+    if not built.is_file():
+        if os.environ.get("CI"):
+            pytest.fail(f"Core missing: {built}. Forgot cargo build?")
+        pytest.skip("Core not built (cargo build)")
+    monkeypatch.setenv(core.ENV_OVERRIDE, str(built))
+
+    gnd = Zone()
+    gnd.type = ZoneType.ZT_COPPER
+    gnd.id.value = "z1"
+    gnd.layers = [BoardLayer.BL_B_Cu]
+    gnd.outline = polygon([(0, 0), (30, 0), (30, 30), (0, 30)])
+    gnd.net = Net(name="GND")
+
+    class Board:
+        name = "test.kicad_pcb"
+
+        def __init__(self):
+            self.footprints = [
+                make_footprint("u1", "U1", 50, 50, rotation=180, pads=[(1, 0, "GND"), (-1, 0, "SIG")]),
+                make_footprint("r1", "R1", 60, 50, rotation=90, pads=[(1, 0, "SIG"), (-1, 0, "GND")]),
+            ]
+
+        def get_footprints(self):
+            return self.footprints
+
+        def get_shapes(self):
+            return [segment(0, 0, 30, 0), segment(30, 0, 30, 30), segment(30, 30, 0, 30), segment(0, 30, 0, 0)]
+
+        def get_zones(self):
+            return [gnd]
+
+        def get_groups(self):
+            return []
+
+        def get_tracks(self):
+            return []
+
+        def get_vias(self):
+            return []
+
+        def get_text(self):
+            return []
+
+        def get_project(self):
+            raise RuntimeError("no project in the test")
+
+        def get_copper_layer_count(self):
+            return 2
+
+        def get_layer_by_name(self, name):
+            return BoardLayer.BL_UNDEFINED
+
+        def get_item_bounding_box(self, items):
+            return [] if isinstance(items, list) else None
+
+    model, by_id = bm.read_board(Board())
+    assert sorted(by_id) == ["r1", "u1"]
+    assert [pad["id"] for pad in model["pads"]] == ["u1-1", "u1-2", "r1-1", "r1-2"]
+    assert model["footprints"][0]["pads"] == ["u1-1", "u1-2"]
+    assert model["zones"] == [{"id": "z1", "net": "GND", "name": ""}]
+    assert model["layers"] == [{"name": "F.Cu"}, {"name": "B.Cu"}]
+
+    result = core.run_core("place", {"board": model, "settings": {"scope": "unplaced", "seed": 1, "iterations": 2000}})
+    assert sorted(p["id"] for p in result["placements"]) == ["r1", "u1"]
+    # Both nets connect the two footprints: the pads were found by ID and lie in the right place.
+    assert result["after"]["wirelength"] < result["before"]["wirelength"]
