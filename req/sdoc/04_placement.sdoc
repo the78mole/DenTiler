@@ -846,7 +846,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 1e1ed9c97a004ffb9949a3e0d2975632
 UID: PLA-041
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Cancelling a placement
 STATEMENT: >>>
@@ -913,7 +913,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: e987671569bb4c9eba86fa09a02ae945
 UID: PLA-044
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Showing progress
 STATEMENT: >>>
