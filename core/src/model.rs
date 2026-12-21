@@ -1,12 +1,13 @@
-//! The board and the task as the plugin passes them to the core.
+//! Working model of the placement and the settings of a placement.
 //!
-//! The plugin converts what the KiCad IPC API delivers into this model. All
+//! The plugin sends the board in the format of the shared board model
+//! digger-board; [`crate::input`] translates it into this model. All
 //! lengths are millimetres, angles degrees as in KiCad. Positions of pads and
-//! the courtyard of a footprint are given relative to the footprint origin
-//! with the rotation of the footprint taken out ("local" coordinates), so the
-//! core can rotate them itself.
+//! the courtyard of a footprint are relative to the footprint origin with
+//! the rotation of the footprint taken out ("local" coordinates), so the
+//! placement can rotate them itself.
 //!
-//! @relation(ARCH-007, scope=file)
+//! @relation(ARCH-003, ARCH-007, scope=file)
 
 use crate::geometry::{Point, Polygon, Rect};
 use serde::Deserialize;
@@ -39,75 +40,56 @@ pub enum SideRule {
     Both,
 }
 
-fn both_sides() -> Vec<Side> {
-    vec![Side::Top, Side::Bottom]
-}
-
 /// The board with everything the placement needs.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct Board {
     /// Closed loops of the board outline (layer Edge.Cuts). The core works
     /// out which loops are boards and which are cut-outs.
     pub outlines: Vec<Polygon>,
-    #[serde(default)]
     pub footprints: Vec<Footprint>,
     /// Rule areas of KiCad: placement areas and keep-out areas.
-    #[serde(default)]
     pub rule_areas: Vec<RuleArea>,
     /// Areas with a maximum component height (PLA-025).
-    #[serde(default)]
     pub height_areas: Vec<HeightArea>,
     /// Properties of nets by name. Nets that are missing get weight 1.
-    #[serde(default)]
     pub nets: HashMap<String, NetInfo>,
 }
 
 /// A footprint on the board.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct Footprint {
     /// KIID of the footprint, returned unchanged in the result.
     pub id: String,
-    #[serde(default)]
     pub reference: String,
     /// Position of the origin on the board.
     pub position: Point,
     /// Orientation in degrees.
-    #[serde(default)]
     pub rotation: f64,
     pub side: Side,
-    #[serde(default)]
     pub locked: bool,
     /// Through-hole footprint or mounting hole: occupies both sides (PLA-013).
-    #[serde(default)]
     pub tht: bool,
     /// Bounding box of the courtyard in local coordinates.
     pub courtyard: Rect,
-    #[serde(default)]
     pub pads: Vec<Pad>,
     /// Hierarchical sheet path in the schematic, e.g. ``/Power/``.
-    #[serde(default)]
     pub sheet: Option<String>,
     /// Names of the KiCad groups the footprint belongs to.
-    #[serde(default)]
     pub groups: Vec<String>,
     /// Height from the field ``DT_Height`` in mm, missing if not readable (PLA-026).
-    #[serde(default)]
     pub height: Option<f64>,
     /// Tracks or vias end at a pad of this footprint (PLA-005).
-    #[serde(default)]
     pub routed: bool,
     /// Sides the user allows for this footprint (PLA-027). Overrides the
     /// default of the settings, also for through-hole footprints.
-    #[serde(default)]
     pub side_rule: Option<SideRule>,
 }
 
 /// A pad of a footprint.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct Pad {
     /// Position in local coordinates of the footprint.
     pub position: Point,
-    #[serde(default)]
     pub net: Option<String>,
 }
 
@@ -129,23 +111,19 @@ pub struct Placement {
 }
 
 /// A rule area of KiCad.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct RuleArea {
-    #[serde(default)]
     pub name: String,
     pub polygon: Polygon,
     /// Sides on which the area applies (its copper layers).
-    #[serde(default = "both_sides")]
     pub sides: Vec<Side>,
     /// The area excludes footprints (PLA-012).
-    #[serde(default)]
     pub keepout_footprints: bool,
-    #[serde(default)]
     pub placement: Option<Placement>,
 }
 
 /// An area with a maximum component height (PLA-025).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct HeightArea {
     pub polygon: Polygon,
     pub side: Side,
@@ -153,15 +131,10 @@ pub struct HeightArea {
 }
 
 /// Properties of a net.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct NetInfo {
     /// Weight of the net for the wire length (PLA-033).
-    #[serde(default = "one")]
     pub weight: f64,
-}
-
-fn one() -> f64 {
-    1.0
 }
 
 /// Which footprints the plugin places (PLA-001).
@@ -243,6 +216,9 @@ pub struct Settings {
     /// How far the leads of a through-hole footprint stick out on the other
     /// side, in mm. They must fit under the height areas there (PLA-026).
     pub lead_length: f64,
+    /// Weight for the wire length of nets connected through a copper zone,
+    /// such as GND (PLA-033). The core finds them in the zones of the board.
+    pub zone_net_weight: f64,
 }
 
 impl Default for Settings {
@@ -262,14 +238,15 @@ impl Default for Settings {
             can_flip: true,
             preferred_side: Some(Side::Top),
             lead_length: 1.5,
+            zone_net_weight: 0.2,
         }
     }
 }
 
-/// The request of the command ``place``.
-#[derive(Debug, Clone, Deserialize)]
+/// The request of the command ``place`` in the working model (see
+/// [`crate::input::PlaceInput`] for what the plugin sends).
+#[derive(Debug, Clone)]
 pub struct PlaceRequest {
     pub board: Board,
-    #[serde(default)]
     pub settings: Settings,
 }

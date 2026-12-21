@@ -109,7 +109,7 @@ def rows_from_model(model: dict, footprints: dict[str, Any]) -> list[Row]:
                 locked=bool(item.get("locked")),
                 tht=bool(item.get("tht")),
                 side_rule=item.get("side_rule"),
-                height=item.get("height"),
+                height=item["height"] / board_model.NM if item.get("height") is not None else None,
                 sheet=item.get("sheet"),
             )
         )

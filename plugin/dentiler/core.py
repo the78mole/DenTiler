@@ -24,7 +24,7 @@ from typing import Callable
 from .i18n import _
 
 #: Protocol version, must match ``SCHEMA`` in the core.
-SCHEMA = 1
+SCHEMA = 2
 
 #: Directory with the core programs, one subdirectory per platform.
 BIN_DIR = Path(__file__).resolve().parent.parent / "bin"
@@ -324,7 +324,7 @@ def progress_fraction(event: dict, time_limit: float) -> float:
 
 #: From this protocol level (``protocol`` in ``--version``) on, the core knows
 #: everything this plugin asks of it.
-REQUIRED_PROTOCOL = 4
+REQUIRED_PROTOCOL = 5
 
 
 def require_protocol(path: Path | None = None, needed: int = REQUIRED_PROTOCOL) -> dict:

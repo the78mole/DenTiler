@@ -33,8 +33,7 @@ def footprint_list(say) -> int:
     from dentiler.settings import placement_settings
 
     def read():
-        placement = placement_settings()
-        return read_board(board, zone_net_weight=placement["zone_net_weight"])
+        return read_board(board)
 
     try:
         board = KiCad().get_board()

@@ -70,6 +70,7 @@ def test_cells_and_highlight():
     row.locked = False
     assert fl.needs_height(row, True) and not fl.needs_height(row, False)
     row.height = 2.5
+    assert fl.rows_from_model({"footprints": [model_footprint("h", "R1", height=2_500_000)]}, {})[0].height == 2.5
     assert fl.height_text(row) == "2.5 mm" and not fl.needs_height(row, True)
     assert len(cells) == len(fl.COLUMNS) and all(fl.column_label(key) for key in fl.COLUMNS)
 

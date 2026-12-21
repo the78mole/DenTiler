@@ -176,7 +176,7 @@ def test_flip_is_off_and_top_preferred_by_default(tmp_path):
     assert placement["flip"] is False
     assert placement["preferred_side"] == "top"
     core = settings.core_settings(placement)
-    assert "zone_net_weight" not in core
+    assert core["zone_net_weight"] == 0.2  # the core finds the zone nets itself
     assert core["preferred_side"] == "top"
 
 

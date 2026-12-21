@@ -179,12 +179,17 @@ wählt beim Start den Kern der laufenden Plattform.
 
 ```sh
 dentiler-core --version
-echo '{"schema": 1, "command": "ping"}' | dentiler-core run
+echo '{"schema": 2, "command": "ping"}' | dentiler-core run
 ```
 
-Der Befehl `place` nimmt die Platine in Millimetern entgegen (Kontur, Bauteile
-mit Courtyard und Pads, Regelflächen, Höhenbereiche) und liefert die neuen
-Positionen, siehe [`core/src/model.rs`](core/src/model.rs) und
+Der Befehl `place` nimmt die Platine im Format des Platinenmodells
+[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.0/board)
+entgegen, das DenTiler mit DiggerRouter teilt (ARCH-003): Nanometer,
+Platinenkoordinaten, Kupferlagen, Pads, Kupferflächen und Platinenkontur.
+Daneben im selben Objekt steht, was nur die Platzierung braucht: Bauteile mit
+Courtyard und den IDs ihrer Pads, Regelflächen und Höhenbereiche. Er liefert
+die neuen Positionen in Millimetern, siehe
+[`core/src/input.rs`](core/src/input.rs) und
 [`core/src/placer.rs`](core/src/placer.rs).
 
 ## Versionen und Releases
