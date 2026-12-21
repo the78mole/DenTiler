@@ -556,12 +556,26 @@ def can_flip(board: Any, version: tuple[int, int, int] | None) -> bool:
     return hasattr(board, "flip_items") and version is not None and version >= (10, 0, 6)
 
 
+def needs_flip(footprint: Any, placement: dict) -> bool:
+    """Must the footprint change sides to reach its placement (PLA-021)?"""
+    from kipy.proto.board.board_types_pb2 import BoardLayer
+
+    side = placement.get("side")
+    if side not in ("top", "bottom"):
+        return bool(placement.get("flipped"))
+    return side != ("bottom" if footprint.layer == BoardLayer.BL_B_Cu else "top")
+
+
 def apply_placements(board: Any, footprints: dict[str, Any], placements: list[dict], message: str) -> int:
     """Flips and moves the footprints in one commit, so one undo step reverts all (PLA-040).
 
     Footprints that change sides are flipped left/right by KiCad first; that
     mirrors their pads and graphics. Position and orientation are set
     afterwards, so the flip direction does not matter.
+
+    If a placement names its target ``side``, the flip follows the side the
+    footprint has now, not ``flipped``: the user may have flipped it in the
+    editor while the core ran.
     """
     from kipy.geometry import Angle, Vector2
 
@@ -574,7 +588,7 @@ def apply_placements(board: Any, footprints: dict[str, Any], placements: list[di
         return 0
     commit = board.begin_commit()
     try:
-        to_flip = [footprint for footprint, placement in chosen if placement.get("flipped")]
+        to_flip = [footprint for footprint, placement in chosen if needs_flip(footprint, placement)]
         if to_flip:
             flipped = {item.id.value for item in board.flip_items(to_flip)}
             missing = [footprint.reference_field.text.value for footprint in to_flip if footprint.id.value not in flipped]

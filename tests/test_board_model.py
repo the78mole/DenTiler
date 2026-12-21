@@ -363,6 +363,25 @@ def test_flips_are_in_the_same_commit():
     assert flip.layer == BoardLayer.BL_B_Cu and flip.orientation.degrees == 180.0
 
 
+def test_flip_follows_the_side_the_footprint_has_now():
+    """The user flipped footprints in the editor while the core ran.
+
+    @relation(PLA-021, scope=function)
+    """
+    moved_down = make_footprint("k10", "R10", 0, 0)
+    moved_down.layer = BoardLayer.BL_B_Cu
+    already = make_footprint("k11", "R11", 0, 0)
+    already.layer = BoardLayer.BL_B_Cu
+    board = FakeBoard()
+    placements = [
+        {"id": "k10", "position": [1.0, 1.0], "rotation": 0.0, "side": "top", "flipped": False},
+        {"id": "k11", "position": [2.0, 2.0], "rotation": 0.0, "side": "bottom", "flipped": True},
+    ]
+    assert bm.apply_placements(board, {"k10": moved_down, "k11": already}, placements, "DenTiler") == 2
+    assert board.calls[1] == ("flip", ["k10"])
+    assert moved_down.layer == BoardLayer.BL_F_Cu and already.layer == BoardLayer.BL_B_Cu
+
+
 def test_refused_flip_drops_the_commit():
     """@relation(PLA-040, scope=function)"""
     refuse = make_footprint("refuse", "R9", 0, 0)

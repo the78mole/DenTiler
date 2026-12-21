@@ -38,10 +38,13 @@ def footprint_list(say) -> int:
     try:
         board = KiCad().get_board()
         model, footprints = read()
-        selected = editor_selection(board)
     except Exception as error:  # noqa: BLE001 - every cause is reported
         say(_("The board cannot be read: {error}").format(error=error))
         return 1
+    try:
+        selected = editor_selection(board)
+    except Exception:  # noqa: BLE001 - the list opens without a preselection then
+        selected = []
 
     def place_selected(ids: list[str]):
         """Places the footprints while the list stays open (PCB-003, PCB-006)."""

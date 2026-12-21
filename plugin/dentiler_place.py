@@ -264,6 +264,7 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
     """
     from dentiler.board_model import apply_placements, can_flip, read_board
     from dentiler.core import Cancelled, CoreError, CoreNotFoundError, require_protocol
+    from dentiler.footprint_list import fresh_footprints
     from dentiler.kicad_backend import kicad_version
     from dentiler.settings import core_settings, placement_settings
 
@@ -289,6 +290,9 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
         say(_("Placement failed: {error}").format(error=error))
         return 1
     try:
+        # The user may have edited footprints while the core ran; write back what the board has now.
+        fresh = fresh_footprints(board, [item["id"] for item in result["placements"]])
+        footprints = {footprint.id.value: footprint for footprint in fresh}
         apply_placements(board, footprints, result["placements"], _("DenTiler: place footprints"))
     except Exception as error:  # noqa: BLE001
         say(_("The footprints cannot be moved: {error}").format(error=error))

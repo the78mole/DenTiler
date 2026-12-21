@@ -150,6 +150,11 @@ def hidden_by_filter(rows: list[Row], ids: list[str], text: str) -> bool:
     return any(row.id in wanted and not matches(row, text) for row in rows)
 
 
+def after_take_over(rows: list[Row], ids: list[str], text: str) -> tuple[str, set[str]]:
+    """Filter text and selected KIIDs after taking over the editor selection (PCB-006)."""
+    return ("" if hidden_by_filter(rows, ids, text) else text), set(ids)
+
+
 # --- kicad-python -----------------------------------------------------------
 
 
@@ -370,9 +375,10 @@ def show_footprint_list(
 
     def select(ids: list[str]) -> None:
         """Selects exactly these footprints; clears the filter if it hides one (PCB-006)."""
-        if hidden_by_filter(rows, ids, search.GetValue()):
-            search.ChangeValue("")
-        fill(set(ids))
+        text, keep = after_take_over(rows, ids, search.GetValue())
+        if text != search.GetValue():
+            search.ChangeValue(text)
+        fill(keep)
 
     def take_over(_event=None) -> None:
         try:

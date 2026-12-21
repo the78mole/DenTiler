@@ -125,6 +125,8 @@ def test_taking_over_the_editor_selection_clears_a_hiding_filter():
     assert fl.hidden_by_filter(rows, ["a", "b"], "R")
     assert not fl.hidden_by_filter(rows, ["a", "b"], "")
     assert not fl.hidden_by_filter(rows, ["unknown"], "R")
+    assert fl.after_take_over(rows, ["a", "b"], "R") == ("", {"a", "b"})
+    assert fl.after_take_over(rows, ["a"], "R") == ("R", {"a"})
 
 
 def test_editor_selection_keeps_only_footprints():
