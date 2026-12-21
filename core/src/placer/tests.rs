@@ -568,6 +568,7 @@ fn side_rule_top_keeps_footprints_on_top() {
 }
 
 #[test]
+/// @relation(PLA-029, scope=function)
 fn preferred_side_wins_when_there_is_room() {
     let mut s = settings(Scope::Unplaced);
     s.flip = true;

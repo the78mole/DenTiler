@@ -8,7 +8,7 @@ action "Place footprints".
 The fields are described in ``FIELDS`` so that converting between the
 settings and the values of the window can be tested without wxPython.
 
-@relation(ARCH-010, ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-032, PLA-036, PLA-037, scope=file)
+@relation(ARCH-010, ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-029, PLA-032, PLA-036, PLA-037, scope=file)
 """
 
 from __future__ import annotations

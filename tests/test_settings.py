@@ -171,7 +171,7 @@ def test_untouched_fields_keep_their_setting():
 
 
 def test_flip_is_off_and_top_preferred_by_default(tmp_path):
-    """@relation(PLA-021, scope=function)"""
+    """@relation(PLA-021, PLA-029, scope=function)"""
     placement = settings.placement_settings(data={})
     assert placement["flip"] is False
     assert placement["preferred_side"] == "top"
@@ -189,7 +189,7 @@ def test_flip_is_off_and_top_preferred_by_default(tmp_path):
     ],
 )
 def test_side_settings(section, flip, side, core_side):
-    """@relation(PLA-021, scope=function)"""
+    """@relation(PLA-021, PLA-029, scope=function)"""
     placement = settings.placement_settings(data={"placement": section})
     assert placement["flip"] is flip
     assert placement["preferred_side"] == side

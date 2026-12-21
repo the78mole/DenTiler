@@ -356,11 +356,11 @@ RELATIONS:
 [REQUIREMENT]
 MID: 87d82cf0b7de41339138f8276edcdc81
 UID: PLA-021
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Assembly side
 STATEMENT: >>>
-By default, the plugin must leave every footprint on the side of the board on which it lies. The user must be able to allow, for all SMD footprints together, that the plugin flips them to the other side. The plugin may flip a through-hole footprint only if the user has explicitly allowed this for that footprint according to [LINK: PLA-027].
+Flipping must be switched off by default, so the plugin leaves every footprint on the side of the board on which it lies. The user must be able to switch flipping on for all SMD footprints together. The plugin may flip a through-hole footprint only if the user has explicitly allowed this for that footprint according to [LINK: PLA-027].
 <<<
 RATIONALE: >>>
 Single-sided assembly is cheaper. Whether a board is assembled on both sides is the user's decision.
@@ -370,9 +370,14 @@ COMMENT: >>>
 
 Titel: Bestückungsseite
 
-Aussage: In der Voreinstellung muss das Plugin jedes Bauteil auf der Seite der Platine belassen, auf der es liegt. Der Nutzer muss für alle SMD-Bauteile zusammen erlauben können, dass das Plugin sie auf die andere Seite setzt. Ein Durchsteckbauteil darf das Plugin nur wenden, wenn der Nutzer das für dieses Bauteil nach [LINK: PLA-027] ausdrücklich erlaubt hat.
+Aussage: Das Wenden muss in der Voreinstellung ausgeschaltet sein, das Plugin belässt also jedes Bauteil auf der Seite der Platine, auf der es liegt. Der Nutzer muss das Wenden für alle SMD-Bauteile zusammen einschalten können. Ein Durchsteckbauteil darf das Plugin nur wenden, wenn der Nutzer das für dieses Bauteil nach [LINK: PLA-027] ausdrücklich erlaubt hat.
 
 Begründung: Einseitige Bestückung ist günstiger. Ob eine Platine beidseitig bestückt wird, entscheidet der Nutzer.
+
+Kommentar: [Claude] Am 20.12.2026 auf Wunsch des Nutzers geschärft: Wenden ist ausdrücklich ausgeschaltet, dazu kommt die Vorzugsseite nach [LINK: PLA-029]. Umgesetzt in PR #6 (Schalter ``flip`` im Einstellungsfenster, Wenden über die API ab KiCad 10.0.6).
+<<<
+COMMENT: >>>
+[Claude] Sharpened on 20.12.2026 at the user's request: flipping is explicitly switched off, and the preferred side according to [LINK: PLA-029] was added. Implemented in PR #6 (switch ``flip`` in the settings window, flipping through the API from KiCad 10.0.6 on).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -500,6 +505,11 @@ Titel: Höhe der Bauteile
 Aussage: Das Plugin muss die Höhe eines Bauteils aus dem Feld ``DT_Height`` des Footprints lesen. Die Höhe gilt ab der Bestückungsfläche des Bauteils, also auf der Seite, auf der es liegt. Liegt das Bauteil auf der Unterseite, misst sie von der Unterseite der Platine nach unten. Fehlt das Feld oder ist es nicht lesbar, darf das Plugin dieses Bauteil in keinen Höhenbereich nach [LINK: PLA-025] setzen, muss es dem Nutzer melden und es in der Bauteilliste nach [LINK: PCB-003] hervorheben, zum Beispiel rot hinterlegt. Hat ein solches Bauteil ein 3D-Modell, muss das Plugin anbieten, die Höhe aus dem Modell zu ermitteln und in ``DT_Height`` einzutragen.
 
 Begründung: Der Nutzer kann das Feld schon am Symbol oder im Bibliotheks-Footprint setzen. Für die Beinchen von Durchsteckbauteilen auf der Gegenseite braucht es kein zweites Feld. Dort gilt der Höhenbereich der anderen Seite.
+
+Kommentar: [Claude] Am 21.12.2026 mit dem Nutzer abgestimmt: Die Beinchen von Durchsteckbauteilen zählen auf der Gegenseite mit einer einstellbaren Beinchenlänge, voreingestellt 1,5 mm (Einstellung ``lead_length``, PR #6). Hervorhebung in der Bauteilliste umgesetzt (PR #7); offen ist noch, die Höhe aus dem 3D-Modell anzubieten.
+<<<
+COMMENT: >>>
+[Claude] Agreed with the user on 21.12.2026: the leads of through-hole footprints count on the other side with an adjustable lead length, 1.5 mm by default (setting ``lead_length``, PR #6). Highlighting in the footprint list is implemented (PR #7); offering the height from the 3D model is still open.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -510,7 +520,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 878db07ccda64db1b9e3ccec131d0075
 UID: PLA-027
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Side per footprint
 STATEMENT: >>>
@@ -523,6 +533,9 @@ COMMENT: >>>
 [Claude] Added on 14.12.2026 at the user's request. The user sets the side in the footprint list according to [LINK: PCB-003].
 <<<
 COMMENT: >>>
+[Claude] Agreed with the user on 21.12.2026: the side is stored in the footprint field ``DT_Side`` (``top``, ``bottom`` or ``both``), like ``DT_Height``. So it stays with the board and can already be set on the symbol. Implemented in PR #6 (placement) and PR #7 (footprint list).
+<<<
+COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Seite je Bauteil festlegen
@@ -532,6 +545,8 @@ Aussage: Der Nutzer muss für jedes Bauteil festlegen können, ob das Plugin es 
 Begründung: Manche Durchsteckbauteile gehören auf die Unterseite, etwa Stift- und Buchsenleisten zum Stapeln von Platinen.
 
 Kommentar: [Claude] Am 14.12.2026 auf Wunsch des Nutzers ergänzt. Der Nutzer legt die Seite in der Bauteilliste nach [LINK: PCB-003] fest.
+
+Kommentar: [Claude] Am 21.12.2026 mit dem Nutzer abgestimmt: Die Seite steht im Footprint-Feld ``DT_Side`` (``top``, ``bottom`` oder ``both``), wie ``DT_Height``. So bleibt sie bei der Platine und lässt sich schon am Symbol setzen. Umgesetzt in PR #6 (Platzierung) und PR #7 (Bauteilliste).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -564,6 +579,36 @@ Aussage: Das Plugin muss in Regelflächen nach [LINK: PLA-020] auch die Quelle D
 Begründung: Design Blocks sind wiederverwendete Schaltungsteile, deren Bauteile der Nutzer beieinander halten will.
 
 Kommentar: [Claude] Am 20.12.2026 die Quelle Bauteilklasse vorerst gestrichen: Bauteilklassen sind eine Gruppierung, die wenig mit der Platzierung zu tun hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: 435b968745f2428c8d7b434de15e1538
+UID: PLA-029
+STATUS: Implemented
+STAGE: Base
+TITLE: Preferred side
+STATEMENT: >>>
+The user must be able to set a preferred side: top (default), bottom or none. If a footprint may lie on both sides according to [LINK: PLA-021] or [LINK: PLA-027], the plugin must put it on the preferred side unless the other side gives a clearly better result. How much better is set as a weight according to [LINK: PLA-036]: a cost per footprint on the other side, by default 10 mm of wire length. Without a preferred side, only the goals decide.
+<<<
+RATIONALE: >>>
+With flipping allowed, most footprints should still end up on one side, so that the board stays cheap to assemble; only footprints that clearly profit go to the other side.
+<<<
+COMMENT: >>>
+[Claude] Added on 21.12.2026 at the user's request. Implemented in PR #6 (setting ``preferred_side``, weight ``weights.side``).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Vorzugsseite
+
+Aussage: Der Nutzer muss eine Vorzugsseite einstellen können: Oberseite (Voreinstellung), Unterseite oder keine. Darf ein Bauteil nach [LINK: PLA-021] oder [LINK: PLA-027] auf beide Seiten, muss das Plugin es auf die Vorzugsseite setzen, außer die andere Seite ergibt ein deutlich besseres Ergebnis. Wie viel besser, legt eine Gewichtung nach [LINK: PLA-036] fest: Kosten je Bauteil auf der anderen Seite, voreingestellt 10 mm Leitungslänge. Ohne Vorzugsseite entscheiden nur die Ziele.
+
+Begründung: Auch mit erlaubtem Wenden sollen die meisten Bauteile auf einer Seite landen, damit die Bestückung günstig bleibt; nur Bauteile, die deutlich profitieren, kommen auf die andere Seite.
+
+Kommentar: [Claude] Am 21.12.2026 auf Wunsch des Nutzers ergänzt. Umgesetzt in PR #6 (Einstellung ``preferred_side``, Gewicht ``weights.side``).
 <<<
 RELATIONS:
 - TYPE: Parent

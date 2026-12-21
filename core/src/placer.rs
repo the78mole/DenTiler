@@ -21,7 +21,7 @@
 //! in place. A footprint on the side that is not preferred costs
 //! ``weights.side`` (PLA-029).
 //!
-//! @relation(PLA-001, PLA-002, PLA-003, PLA-004, PLA-005, PLA-007, PLA-011, PLA-012, PLA-013, PLA-020, PLA-021, PLA-022, PLA-023, PLA-025, PLA-026, PLA-027, PLA-030, PLA-034, PLA-036, PLA-037, PLA-042, PLA-043, scope=file)
+//! @relation(PLA-001, PLA-002, PLA-003, PLA-004, PLA-005, PLA-007, PLA-011, PLA-012, PLA-013, PLA-020, PLA-021, PLA-022, PLA-023, PLA-025, PLA-026, PLA-027, PLA-029, PLA-030, PLA-034, PLA-036, PLA-037, PLA-042, PLA-043, scope=file)
 
 use crate::geometry::{normalize_angle, Point, Polygon, Rect, EPS};
 use crate::metrics::{self, Figures};

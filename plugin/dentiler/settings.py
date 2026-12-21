@@ -10,7 +10,7 @@ Example::
 
     {"placement": {"grid": 0.25, "rotation_step": 90, "spacing": 0.5}}
 
-@relation(ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-032, PLA-036, PLA-037, scope=file)
+@relation(ARCH-012, PLA-021, PLA-022, PLA-023, PLA-026, PLA-029, PLA-032, PLA-036, PLA-037, scope=file)
 """
 
 from __future__ import annotations

@@ -73,7 +73,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 166b4cc0004e4bb8b96cf23f47794dbc
 UID: PCB-003
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Window with footprint list
 STATEMENT: >>>
@@ -105,7 +105,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 8fde0920f0984f89835fd0f17b9106f1
 UID: PCB-004
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Placing a footprint by hand
 STATEMENT: >>>
