@@ -641,3 +641,42 @@ fn leads_of_through_hole_footprints_respect_the_other_side() {
     let (_, result) = run(b, s);
     assert_eq!(result.placements.len(), 2);
 }
+
+#[test]
+fn negative_lead_length_is_rejected() {
+    let mut s = settings(Scope::Unplaced);
+    s.lead_length = -1.0;
+    let error = place(&PlaceRequest {
+        board: board(20.0, vec![]),
+        settings: s,
+    })
+    .unwrap_err();
+    assert_eq!(error.code, "invalid_settings");
+}
+
+#[test]
+fn flipped_angles_stay_in_the_options_of_their_side() {
+    // A step of 270 degrees does not divide 360: top allows 0 and 270,
+    // bottom 180 and 90. Flipping 270 would give 270 on the bottom side.
+    let mut s = settings(Scope::Unplaced);
+    s.flip = true;
+    s.rotation_step = 270.0;
+    let b = board(20.0, vec![fp("a", 10.0, 10.0, 2.0, 1.0)]);
+    let original = vec![State {
+        position: Point::new(10.0, 10.0),
+        rotation: 0.0,
+        side: Side::Top,
+    }];
+    let boards = boards_of(&b);
+    let mut placer = Placer::new(&b, &s, boards, &original);
+    let flipped = placer.flipped_state(0).expect("0 degrees flips to 180");
+    assert_eq!((flipped.side, flipped.rotation), (Side::Bottom, 180.0));
+    placer.set_state(
+        0,
+        State {
+            rotation: 270.0,
+            ..original[0]
+        },
+    );
+    assert_eq!(placer.flipped_state(0), None);
+}

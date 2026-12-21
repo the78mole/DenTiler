@@ -334,6 +334,9 @@ fn check_settings(settings: &Settings) -> Result<(), PlaceError> {
     if !(settings.spacing.is_finite() && settings.spacing >= 0.0) {
         return invalid("The spacing must not be negative");
     }
+    if !(settings.lead_length.is_finite() && settings.lead_length >= 0.0) {
+        return invalid("The lead length must not be negative");
+    }
     Ok(())
 }
 
@@ -1290,16 +1293,10 @@ impl<'a> Placer<'a> {
             }
         } else if kind < 0.5 && self.sides[i].len() > 1 {
             // Flip in place, as KiCad does it left/right (PLA-021).
+            let flipped = self.flipped_state(i)?;
             previous = vec![self.state[i]];
             moved = vec![i];
-            self.set_state(
-                i,
-                State {
-                    position: previous[0].position,
-                    rotation: flipped_rotation(previous[0].rotation),
-                    side: previous[0].side.other(),
-                },
-            );
+            self.set_state(i, flipped);
             if !self.legal(i, &[]) {
                 self.set_state(i, previous[0]);
                 return None;
@@ -1337,6 +1334,20 @@ impl<'a> Placer<'a> {
             self.update_costs(&moved);
             None
         }
+    }
+
+    /// The footprint flipped in place, if the other side allows the angle
+    /// the flip gives. With a rotation step that does not divide 360 it may not.
+    fn flipped_state(&self, i: usize) -> Option<State> {
+        let state = State {
+            position: self.state[i].position,
+            rotation: flipped_rotation(self.state[i].rotation),
+            side: self.state[i].side.other(),
+        };
+        self.options[i]
+            .iter()
+            .any(|&(s, r)| s == state.side && (normalize_angle(r) - state.rotation).abs() < 1e-6)
+            .then_some(state)
     }
 
     fn collide(&self, i: usize, j: usize) -> bool {
