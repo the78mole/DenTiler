@@ -59,24 +59,24 @@ STATUS: Agreed
 STAGE: Base
 TITLE: Footprints not yet placed
 STATEMENT: >>>
-A footprint counts as not yet placed if its courtyard lies completely outside the board outline.
+A footprint counts as not yet placed if its courtyard lies completely outside the board outline. If the board has no outline, the plugin must not place and must report that the outline is missing.
 <<<
 RATIONALE: >>>
 When updating from the schematic, KiCad drops new footprints as a block that the user usually puts down next to the board. KiCad has no attribute of its own for "placed".
 <<<
 COMMENT: >>>
-[Claude] Open: Is this criterion sufficient? A board without an outline would have no placed footprints.
+[Claude] Decided on 20.12.2026: without an outline a placement has no target, so the plugin reports the missing outline instead of placing.
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Noch nicht platzierte Bauteile
 
-Aussage: Ein Bauteil gilt als noch nicht platziert, wenn sein Courtyard vollständig außerhalb der Platinenkontur liegt.
+Aussage: Ein Bauteil gilt als noch nicht platziert, wenn sein Courtyard vollständig außerhalb der Platinenkontur liegt. Hat die Platine keine Kontur, darf das Plugin nicht platzieren und muss melden, dass die Kontur fehlt.
 
 Begründung: KiCad legt neue Bauteile beim Abgleich mit dem Schaltplan als Block ab, den der Nutzer üblicherweise neben der Platine absetzt. Ein eigenes Merkmal für "platziert" kennt KiCad nicht.
 
-Kommentar: [Claude] Offen: Genügt dieses Merkmal? Bei einer Platine ohne Kontur gäbe es keine platzierten Bauteile.
+Kommentar: [Claude] Am 20.12.2026 entschieden: Ohne Kontur hat eine Platzierung kein Ziel, deshalb meldet das Plugin die fehlende Kontur, statt zu platzieren.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -135,7 +135,7 @@ RATIONALE: >>>
 A moved footprint tears off its tracks. This must not happen without the user's permission.
 <<<
 COMMENT: >>>
-[Claude] Open: Should the plugin then reroute the ripped-up nets itself, as with the intervention level "rip up" in DiggerRouter (RTE-034)? This requires that DenTiler can call DiggerRouter.
+[Claude] Decided on 20.12.2026: rerouting the ripped-up nets is a requirement of its own for a later stage, see [LINK: PLA-008].
 <<<
 COMMENT: >>>
 [DE] Deutsche Originalfassung:
@@ -146,7 +146,7 @@ Aussage: Enden an den Pads eines Bauteils im gewählten Umfang Leiterbahnen oder
 
 Begründung: Ein bewegtes Bauteil reißt seine Leiterbahnen ab. Das darf nicht ohne Erlaubnis des Nutzers geschehen.
 
-Kommentar: [Claude] Offen: Soll das Plugin die aufgelösten Netze danach selbst neu routen, wie bei der Eingriffstiefe "auflösen" in DiggerRouter (RTE-034)? Das setzt voraus, dass DenTiler DiggerRouter aufrufen kann.
+Kommentar: [Claude] Am 20.12.2026 entschieden: Das Neurouten der aufgelösten Netze ist eine eigene Anforderung für eine spätere Stufe, siehe [LINK: PLA-008].
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -205,6 +205,31 @@ RELATIONS:
   VALUE: UR-002
 - TYPE: Parent
   VALUE: UR-003
+
+[REQUIREMENT]
+MID: 84b52414934848909c4176ffb43d7b5e
+UID: PLA-008
+STATUS: Agreed
+STAGE: Later
+TITLE: Rerouting ripped-up nets
+STATEMENT: >>>
+If the plugin has ripped up the routing of nets according to [LINK: PLA-005], it must offer to reroute these nets with DiggerRouter after the placement, as with the intervention level "rip up" in DiggerRouter (RTE-034). Until then the user reroutes them with DiggerRouter.
+<<<
+RATIONALE: >>>
+This needs the board model shared with DiggerRouter (DenTiler [LINK: ARCH-003], DiggerRouter ARCH-021).
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Aufgelöste Netze neu routen
+
+Aussage: Hat das Plugin nach [LINK: PLA-005] das Routing von Netzen aufgelöst, muss es nach der Platzierung anbieten, diese Netze mit DiggerRouter neu zu routen, wie bei der Eingriffstiefe "auflösen" in DiggerRouter (RTE-034). Bis dahin routet der Nutzer sie selbst mit DiggerRouter.
+
+Begründung: Dafür braucht es das mit DiggerRouter gemeinsame Platinenmodell (DenTiler [LINK: ARCH-003], DiggerRouter ARCH-021).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
 
 [[/SECTION]]
 
