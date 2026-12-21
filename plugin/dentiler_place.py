@@ -137,7 +137,12 @@ def summary(result: dict) -> list[str]:
     return lines
 
 
-def place(say) -> int:
+def place(say, scope: str | None = None, selection: list[str] | None = None) -> int:
+    """Places footprints; asks for the scope unless ``scope`` is given.
+
+    With ``scope="selection"`` and ``selection`` the given footprints are
+    placed, e.g. those selected in the footprint list (PCB-003).
+    """
     from kipy import KiCad
     from kipy.board_types import FootprintInstance
 
@@ -148,11 +153,14 @@ def place(say) -> int:
 
     try:
         board = KiCad().get_board()
-        selected = [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
+        if selection is None:
+            selection = [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
     except Exception as error:  # noqa: BLE001 - every cause is reported
         say(_("The board cannot be read: {error}").format(error=error))
         return 1
-    scope = ask_scope(len(selected))
+    selected = selection
+    if scope is None:
+        scope = ask_scope(len(selected))
     if scope is None:
         say(_("Placement cancelled."))
         return 0
@@ -189,17 +197,25 @@ def place(say) -> int:
 
 def main() -> int:
     """@relation(ARCH-006, scope=function)"""
+    return report(place)
+
+
+def report(action) -> int:
+    """Runs ``action(say)`` and shows its lines where the user sees them (ARCH-006).
+
+    @relation(ARCH-006, scope=function)
+    """
     lines: list[str] = []
 
     def say(line: str) -> None:
         print(line)
         lines.append(line)
 
-    code = place(say)
+    code = action(say)
     from dentiler.kicad_backend import kicad_version, shows_plugin_output
     from dentiler.wx_check import wx_problem
 
-    if not shows_plugin_output(kicad_version()) and not wx_problem():
+    if lines and not shows_plugin_output(kicad_version()) and not wx_problem():
         # Before KiCad 10.0.1 the user would not see the output (ARCH-006).
         import wx
 

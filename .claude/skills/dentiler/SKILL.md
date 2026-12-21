@@ -23,8 +23,9 @@ or "found no room" comes from an area, a missing height or the outline.
    `https://the78mole.github.io/KiCAD-Mole-Library/repository.json`
    (all the78mole plugins) or `https://the78mole.github.io/DenTiler/pcm/repository.json`
    (DenTiler only), select it, install **DenTiler**, apply.
-3. In the PCB editor the toolbar shows two buttons: **DenTiler** (version,
-   footprint count, language in use) and **Place footprints**.
+3. In the PCB editor the toolbar shows three buttons: **DenTiler** (version,
+   footprint count, language in use), **Place footprints** and **Footprint
+   list**.
 
 ## 2. Place footprints
 
@@ -68,7 +69,22 @@ Afterwards DenTiler reports: moved footprints, "Flipped to the other side: ...",
 "Found no room for: ...",
 "Time limit reached before these were placed: ...", kept footprints,
 wire length and ratsnest crossings before and after. Not yet implemented:
-footprint list, trial run with DiggerRouter.
+trial run with DiggerRouter, cancelling a running placement.
+
+### Footprint list
+
+**Footprint list** shows every footprint: reference, value, side, locked,
+through-hole, allowed side, height (`DT_Height`), sheet. "(settings)" after
+the allowed side means no `DT_Side` is set and the flip switch decides. On
+boards with height areas, unlocked footprints without `DT_Height` are red.
+Select rows (filter box helps), then:
+
+- **Allowed side of the selected footprints** + **Apply**: writes `DT_Side`
+  (`As in the settings` removes it) in one undo step.
+- **Place by hand** / double click: the footprint hangs at the mouse pointer
+  in the PCB editor (click drops, Escape cancels; needs KiCad 10).
+- **Place selected**: places exactly those footprints (scope "selected").
+- Right click: the same commands.
 
 ## 3. Sides and flipping
 

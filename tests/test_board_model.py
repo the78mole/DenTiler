@@ -430,3 +430,36 @@ def test_settings_defaults_and_overrides(tmp_path):
     versioned = tmp_path / "10.0"
     versioned.mkdir()
     assert settings.placement_settings(config_dir=versioned)["grid"] == 1.27
+
+
+# --- footprint list -----------------------------------------------------------
+
+
+def test_side_field_is_written_and_removed():
+    """@relation(PCB-003, PLA-027, scope=function)"""
+    from dentiler import footprint_list as fl
+
+    fp = make_footprint("k10", "J10", 3, 4)
+    fl.set_side_field(fp, "bottom")
+    assert bm.field_value(fp, bm.SIDE_FIELD) == "bottom"
+    field = next(item for item in fp.texts_and_fields if isinstance(item, Field) and item.name == bm.SIDE_FIELD)
+    assert field.visible is False and field.layer == BoardLayer.BL_F_Fab
+    fl.set_side_field(fp, "both")
+    assert bm.field_value(fp, bm.SIDE_FIELD) == "both"
+    assert sum(1 for item in fp.texts_and_fields if isinstance(item, Field) and item.name == bm.SIDE_FIELD) == 1
+    fl.set_side_field(fp, None)
+    assert bm.field_value(fp, bm.SIDE_FIELD) is None
+    # The model reads what was written.
+    fl.set_side_field(fp, "top")
+    assert bm.footprint_model(fp, None, [], False)["side_rule"] == "top"
+
+
+def test_side_fields_are_one_commit():
+    """@relation(PCB-003, PLA-027, scope=function)"""
+    from dentiler import footprint_list as fl
+
+    a, b = make_footprint("k11", "R11", 0, 0), make_footprint("k12", "R12", 0, 0)
+    board = FakeBoard()
+    assert fl.write_side_rules(board, [a, b], "both", "DenTiler") == 2
+    assert board.calls == ["begin", ("update", ["k11", "k12"]), ("push", "DenTiler")]
+    assert fl.write_side_rules(FakeBoard(), [], "both", "x") == 0
