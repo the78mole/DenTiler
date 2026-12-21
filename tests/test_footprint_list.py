@@ -116,3 +116,33 @@ def test_fresh_footprints_come_from_the_board():
             return [Footprint("a"), Footprint("b"), Footprint("c")]
 
     assert [fp.id.value for fp in fl.fresh_footprints(Board(), ["c", "a"])] == ["a", "c"]
+
+
+def test_taking_over_the_editor_selection_clears_a_hiding_filter():
+    """@relation(PCB-006, scope=function)"""
+    rows = fl.rows_from_model({"footprints": [model_footprint("a", "R1"), model_footprint("b", "C1")]}, {})
+    assert not fl.hidden_by_filter(rows, ["a"], "R")
+    assert fl.hidden_by_filter(rows, ["a", "b"], "R")
+    assert not fl.hidden_by_filter(rows, ["a", "b"], "")
+    assert not fl.hidden_by_filter(rows, ["unknown"], "R")
+
+
+def test_editor_selection_keeps_only_footprints():
+    """@relation(PCB-006, scope=function)"""
+    FootprintInstance = pytest.importorskip("kipy.board_types").FootprintInstance
+
+    class Kiid:
+        def __init__(self, value):
+            self.value = value
+
+    class Track:
+        id = Kiid("t")
+
+    footprint = FootprintInstance()
+    footprint.proto.id.value = "f"
+
+    class Board:
+        def get_selection(self):
+            return [Track(), footprint]
+
+    assert fl.editor_selection(Board()) == ["f"]

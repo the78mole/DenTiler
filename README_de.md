@@ -124,8 +124,12 @@ Die Platzierung hält sie aus allen Höhenbereichen heraus.
   einem Undo-Schritt.
 - **Von Hand setzen** (oder Doppelklick) hängt das Bauteil im PCB-Editor an
   den Mauszeiger: Klick setzt es ab, Escape bricht ab.
+- Die Liste öffnet sich mit den im PCB-Editor ausgewählten Bauteilen.
+  **Editorauswahl übernehmen** holt diese Auswahl erneut, **Alles
+  auswählen** und **Nichts auswählen** tun, was sie sagen (alles heißt alles,
+  was der Filter zeigt).
 - **Ausgewählte platzieren** platziert die ausgewählten Bauteile wie
-  **Place footprints**.
+  **Place footprints**. Die Liste bleibt offen und zeigt danach die Platine.
 - Rechtsklick bietet dieselben Befehle; der Filter sucht in Referenz, Wert
   und Blatt.
 

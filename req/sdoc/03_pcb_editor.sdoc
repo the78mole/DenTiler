@@ -135,6 +135,38 @@ RELATIONS:
   VALUE: UR-009
 
 [REQUIREMENT]
+MID: 896b95d9b95d42959c7012936026cffe
+UID: PCB-006
+STATUS: Implemented
+STAGE: Base
+TITLE: Selection in the footprint list
+STATEMENT: >>>
+The footprint list according to [LINK: PCB-003] must open with the footprints selected in the PCB editor already selected. It must offer the buttons "Take over editor selection", "Select all" and "Select none". After "Place selected" the window must stay open and show the board as it is after the placement.
+<<<
+RATIONALE: >>>
+The user often marks the footprints to place on the board first. Several placements in a row should not require opening the list again each time.
+<<<
+COMMENT: >>>
+[Claude] Added on 21.12.2026 at the user's request. "Select all" selects the footprints the filter shows. If the filter hides a footprint selected in the PCB editor, taking over the selection clears the filter. "Place by hand" still closes the window, as KiCad answers the IPC API with ``AS_BUSY`` until the footprint is dropped.
+<<<
+COMMENT: >>>
+[DE] Deutsche Originalfassung:
+
+Titel: Auswahl in der Bauteilliste
+
+Aussage: Die Bauteilliste nach [LINK: PCB-003] muss sich mit den im PCB-Editor ausgewählten Bauteilen als Auswahl öffnen. Sie muss die Knöpfe "Editorauswahl übernehmen", "Alles auswählen" und "Nichts auswählen" anbieten. Nach "Ausgewählte platzieren" muss das Fenster offen bleiben und die Platine so zeigen, wie sie nach der Platzierung ist.
+
+Begründung: Der Nutzer markiert die zu platzierenden Bauteile oft zuerst auf der Platine. Mehrere Platzierungen nacheinander sollen nicht jedes Mal ein erneutes Öffnen der Liste erfordern.
+
+Kommentar: [Claude] Am 21.12.2026 auf Wunsch des Nutzers ergänzt. "Alles auswählen" wählt die Bauteile, die der Filter zeigt. Verbirgt der Filter ein im PCB-Editor ausgewähltes Bauteil, leert das Übernehmen der Auswahl den Filter. "Von Hand setzen" schließt das Fenster weiterhin, da KiCad die IPC-API bis zum Absetzen des Bauteils mit ``AS_BUSY`` beantwortet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+- TYPE: Parent
+  VALUE: UR-009
+
+[REQUIREMENT]
 MID: f1fe614bef5f43d498de9c6e8053af5e
 UID: PCB-005
 STATUS: Agreed

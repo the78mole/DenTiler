@@ -234,20 +234,16 @@ def place(say, scope: str | None = None, selection: list[str] | None = None) -> 
     """Places footprints; asks for the scope unless ``scope`` is given.
 
     With ``scope="selection"`` and ``selection`` the given footprints are
-    placed, e.g. those selected in the footprint list (PCB-003).
+    placed; without ``selection`` those selected in the PCB editor.
     """
     from kipy import KiCad
-    from kipy.board_types import FootprintInstance
 
-    from dentiler.board_model import apply_placements, can_flip, read_board
-    from dentiler.core import Cancelled, CoreError, CoreNotFoundError, require_protocol
-    from dentiler.kicad_backend import kicad_version
-    from dentiler.settings import core_settings, placement_settings
+    from dentiler.footprint_list import editor_selection
 
     try:
         board = KiCad().get_board()
         if selection is None:
-            selection = [item.id.value for item in board.get_selection() if isinstance(item, FootprintInstance)]
+            selection = editor_selection(board)
     except Exception as error:  # noqa: BLE001 - every cause is reported
         say(_("The board cannot be read: {error}").format(error=error))
         return 1
@@ -257,6 +253,21 @@ def place(say, scope: str | None = None, selection: list[str] | None = None) -> 
     if scope is None:
         say(_("Placement cancelled."))
         return 0
+    return run_placement(board, scope, selected, say)
+
+
+def run_placement(board, scope: str, selection: list[str], say) -> int:
+    """Reads the board, lets the core place and moves the footprints.
+
+    Shared by "Place footprints" and the footprint list, which stays open
+    meanwhile (PCB-003). Uses the running ``wx.App`` if there is one.
+    """
+    from dentiler.board_model import apply_placements, can_flip, read_board
+    from dentiler.core import Cancelled, CoreError, CoreNotFoundError, require_protocol
+    from dentiler.kicad_backend import kicad_version
+    from dentiler.settings import core_settings, placement_settings
+
+    selected = selection
     say(_("Placing: {scope}").format(scope=scope_label(scope)))
     placement = placement_settings()
     settings = core_settings(placement)

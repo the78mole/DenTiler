@@ -130,5 +130,9 @@
   "Placement cancelled; the board is unchanged.": "Platzierung abgebrochen; die Platine ist unverändert.",
   "Starting the placement core...": "Platzierungs-Kern wird gestartet...",
   "Elapsed time: {minutes}:{seconds:02d}": "Verstrichene Zeit: {minutes}:{seconds:02d}",
-  "{sides} (flipping needs KiCad 10.0.6)": "{sides} (Wenden erst ab KiCad 10.0.6)"
+  "{sides} (flipping needs KiCad 10.0.6)": "{sides} (Wenden erst ab KiCad 10.0.6)",
+  "Take over editor selection": "Editorauswahl übernehmen",
+  "Select all": "Alles auswählen",
+  "Select none": "Nichts auswählen",
+  "The selection of the PCB editor cannot be read: {error}": "Die Auswahl im PCB-Editor kann nicht gelesen werden: {error}"
 }
