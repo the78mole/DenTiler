@@ -172,12 +172,16 @@ core of the running platform at start.
 
 ```sh
 dentiler-core --version
-echo '{"schema": 1, "command": "ping"}' | dentiler-core run
+echo '{"schema": 2, "command": "ping"}' | dentiler-core run
 ```
 
-The command `place` takes the board in millimetres (outline, footprints with
-courtyard and pads, rule areas, height areas) and returns the new positions,
-see [`core/src/model.rs`](core/src/model.rs) and
+The command `place` takes the board in the format of the board model
+[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.0/board),
+which DenTiler shares with DiggerRouter (ARCH-003): nanometres, board
+coordinates, copper layers, pads, copper zones and board edge. Next to it in the
+same object come what only placement needs: footprints with courtyard and the
+IDs of their pads, rule areas and height areas. It returns the new positions
+in millimetres, see [`core/src/input.rs`](core/src/input.rs) and
 [`core/src/placer.rs`](core/src/placer.rs).
 
 ## Versions and releases

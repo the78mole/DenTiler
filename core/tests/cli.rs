@@ -31,7 +31,7 @@ fn run_answers_a_request() {
         .stdin
         .take()
         .unwrap()
-        .write_all(br#"{"schema": 1, "command": "ping"}"#)
+        .write_all(br#"{"schema": 2, "command": "ping"}"#)
         .unwrap();
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());

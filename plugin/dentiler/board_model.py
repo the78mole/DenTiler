@@ -1,11 +1,14 @@
-"""Reads the board through the KiCad IPC API into the model of the placement core.
+"""Reads the board through the KiCad IPC API for the placement core.
 
-The core expects millimetres and positions of pads and courtyards relative to
-the footprint origin with the rotation taken out (see ``core/src/model.rs``).
+The core reads the board in the format of the shared board model
+digger-board of DiggerRouter (ARCH-003): nanometres, board coordinates,
+layers named as in KiCad, pads, copper zones and the board edge. Footprints,
+placement rule areas and height areas, which digger-board does not describe,
+travel in the same object (see ``core/src/input.rs``).
 The helpers at the top work on plain numbers and can be tested without KiCad;
 :func:`read_board` connects them to kicad-python.
 
-@relation(ARCH-001, ARCH-007, PLA-002, PLA-005, PLA-012, PLA-013, PLA-020, PLA-021, PLA-025, PLA-026, PLA-027, PLA-033, scope=file)
+@relation(ARCH-001, ARCH-003, ARCH-007, PLA-002, PLA-005, PLA-012, PLA-013, PLA-020, PLA-021, PLA-025, PLA-026, PLA-027, PLA-033, scope=file)
 """
 
 from __future__ import annotations
@@ -43,9 +46,18 @@ TRACK_TOLERANCE = 10_000
 Point = tuple[float, float]
 
 
-def mm(value: float) -> float:
-    """Nanometres to millimetres, rounded to 1 nm."""
-    return round(value / NM, 6) + 0.0  # no -0.0
+def nm(value: float) -> int:
+    """A length in nanometres as the whole number digger-board expects."""
+    return int(round(value))
+
+
+def nm_points(points: Iterable[Point]) -> list[list[int]]:
+    return [[nm(x), nm(y)] for x, y in points]
+
+
+def close_ring(points: list[list[int]]) -> list[list[int]]:
+    """A loop as a closed polyline: the first point repeated at the end."""
+    return points + points[:1] if points and points[0] != points[-1] else points
 
 
 def rotate(x: float, y: float, degrees: float) -> Point:
@@ -58,11 +70,6 @@ def rotate(x: float, y: float, degrees: float) -> Point:
         angle = math.radians(degrees)
         sin, cos = math.sin(angle), math.cos(angle)
     return y * sin + x * cos, y * cos - x * sin
-
-
-def to_local(point: Point, origin: Point, orientation: float) -> Point:
-    """Board coordinates to coordinates of a footprint with the rotation taken out."""
-    return rotate(point[0] - origin[0], point[1] - origin[1], -orientation)
 
 
 def arc_points(start: Point, mid: Point, end: Point, segments: int = 16) -> list[Point]:
@@ -215,12 +222,8 @@ def polyline_points(polyline: Any) -> list[Point]:
     return points
 
 
-def _mm_points(points: Iterable[Point]) -> list[list[float]]:
-    return [[mm(x), mm(y)] for x, y in points]
-
-
-def board_outlines(shapes: Iterable[Any]) -> list[list[list[float]]]:
-    """Closed loops of the shapes on Edge.Cuts in mm."""
+def board_outlines(shapes: Iterable[Any]) -> list[dict]:
+    """Closed loops of the shapes on Edge.Cuts as closed polylines of digger-board (nm)."""
     from kipy.proto.board.board_types_pb2 import BoardLayer
 
     paths, loops = [], []
@@ -230,7 +233,7 @@ def board_outlines(shapes: Iterable[Any]) -> list[list[list[float]]]:
         points, closed = shape_outline(shape)
         (loops if closed else paths).append(points)
     loops.extend(chain_loops(paths))
-    return [_mm_points(loop) for loop in loops if len(loop) >= 3]
+    return [{"points": close_ring(nm_points(loop)), "width": 0} for loop in loops if len(loop) >= 3]
 
 
 def field_value(footprint: Any, name: str) -> str | None:
@@ -250,16 +253,15 @@ def is_through_hole(footprint: Any) -> bool:
     return any(pad.pad_type in (PadType.PT_PTH, PadType.PT_NPTH) for pad in footprint.definition.pads)
 
 
-def courtyard(footprint: Any, fallback: Any = None) -> dict | None:
-    """Bounding box of the courtyard in local coordinates (mm).
+def courtyard(footprint: Any, fallback: Any = None) -> list[list[int]] | None:
+    """Points of the courtyard on the board (nm); the core takes their bounding
+    box in the coordinates of the footprint.
 
     Without a courtyard, the bounding box KiCad reports for the footprint
     (``fallback``, without texts) is used instead.
     """
     from kipy.proto.board.board_types_pb2 import BoardLayer
 
-    origin = _xy(footprint.position)
-    orientation = footprint.orientation.degrees
     points: list[Point] = []
     for shape in footprint.definition.shapes:
         if shape.layer in (BoardLayer.BL_F_CrtYd, BoardLayer.BL_B_CrtYd):
@@ -270,51 +272,71 @@ def courtyard(footprint: Any, fallback: Any = None) -> dict | None:
         points = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
     if not points:
         return None
-    local = [to_local(p, origin, orientation) for p in points]
-    return bbox((mm(x), mm(y)) for x, y in local)
+    return nm_points(points)
+
+
+def pad_model(pad: Any, reference: str) -> dict:
+    """A pad as digger-board describes it, without its copper shapes."""
+    drill = getattr(getattr(pad, "padstack", None), "drill", None)
+    size = getattr(drill, "diameter", None)
+    has_drill = size is not None and size.x > 0 and size.y > 0
+    return {
+        "id": pad.id.value,
+        "net": pad.net.name if pad.net is not None else "",
+        "component": reference,
+        "number": str(getattr(pad, "number", "")),
+        "position": nm_points([_xy(pad.position)])[0],
+        "drill": nm_points([_xy(size)])[0] if has_drill else None,
+    }
 
 
 def footprint_model(footprint: Any, sheet: str | None, groups: list[str], routed: bool, fallback: Any = None) -> dict | None:
+    """The footprint for the core with its pads; :func:`read_board` moves the pads to the board."""
     from kipy.proto.board.board_types_pb2 import BoardLayer
 
-    box = courtyard(footprint, fallback)
-    if box is None:
+    points = courtyard(footprint, fallback)
+    if points is None:
         return None
-    origin = _xy(footprint.position)
-    orientation = footprint.orientation.degrees
-    pads = []
-    for pad in footprint.definition.pads:
-        x, y = to_local(_xy(pad.position), origin, orientation)
-        net = pad.net.name if pad.net is not None else ""
-        pads.append({"position": [mm(x), mm(y)], "net": net or None})
+    reference = footprint.reference_field.text.value
+    height = parse_length(field_value(footprint, HEIGHT_FIELD))
     return {
         "id": footprint.id.value,
-        "reference": footprint.reference_field.text.value,
-        "position": [mm(origin[0]), mm(origin[1])],
-        "rotation": orientation,
+        "reference": reference,
+        "position": nm_points([_xy(footprint.position)])[0],
+        "rotation": footprint.orientation.degrees,
         "side": "bottom" if footprint.layer == BoardLayer.BL_B_Cu else "top",
         "locked": bool(footprint.locked),
         "tht": is_through_hole(footprint),
-        "courtyard": box,
-        "pads": pads,
+        "courtyard": points,
+        "pads": [pad_model(pad, reference) for pad in footprint.definition.pads],
         "sheet": sheet,
         "groups": groups,
-        "height": parse_length(field_value(footprint, HEIGHT_FIELD)),
+        "height": nm(height * NM) if height is not None else None,
         "routed": routed,
         "side_rule": parse_side(field_value(footprint, SIDE_FIELD)),
     }
 
 
-def zone_sides(layers: Iterable[int]) -> list[str]:
+def zone_layers(layers: Iterable[int]) -> list[str]:
+    """The outer copper layers of a zone by name; the core reads them as sides."""
     from kipy.proto.board.board_types_pb2 import BoardLayer
 
     layers = set(layers)
-    sides = []
+    names = []
     if BoardLayer.BL_F_Cu in layers:
-        sides.append("top")
+        names.append("F.Cu")
     if BoardLayer.BL_B_Cu in layers:
-        sides.append("bottom")
-    return sides
+        names.append("B.Cu")
+    return names
+
+
+def copper_layers(board: Any) -> list[dict]:
+    """Copper layers of the stackup, top first, as digger-board names them."""
+    try:
+        count = int(board.get_copper_layer_count())
+    except Exception:  # noqa: BLE001 - the core only needs the outer layers
+        count = 2
+    return [{"name": "F.Cu"}, *({"name": f"In{k}.Cu"} for k in range(1, count - 1)), {"name": "B.Cu"}]
 
 
 _SOURCE_KINDS = {
@@ -331,7 +353,7 @@ def rule_area_model(zone: Any) -> dict | None:
     settings = zone.rule_area_settings
     if settings is None:
         return None
-    polygon = _mm_points(polyline_points(zone.outline.outline))
+    polygon = nm_points(polyline_points(zone.outline.outline))
     if len(polygon) < 3:
         return None
     placement = None
@@ -344,7 +366,7 @@ def rule_area_model(zone: Any) -> dict | None:
     return {
         "name": zone.name,
         "polygon": polygon,
-        "sides": zone_sides(zone.layers),
+        "layers": zone_layers(zone.layers),
         "keepout_footprints": bool(settings.keepout_footprints),
         "placement": placement,
     }
@@ -381,14 +403,14 @@ def height_areas(board: Any, shapes: Iterable[Any], texts: Iterable[Any], zones:
             continue
         heights = [h for position, h in labels.get(shape.layer, []) if point_in_polygon(position, points)]
         if heights:
-            areas.append({"polygon": _mm_points(points), "side": layers[shape.layer], "max_height": min(heights)})
+            areas.append({"polygon": nm_points(points), "side": layers[shape.layer], "max_height": nm(min(heights) * NM)})
     for zone in zones:
         layer = next((layer for layer in zone.layers if layer in layers), None)
         height = parse_length(zone.name)
         if layer is not None and height is not None:
             points = polyline_points(zone.outline.outline)
             if len(points) >= 3:
-                areas.append({"polygon": _mm_points(points), "side": layers[layer], "max_height": height})
+                areas.append({"polygon": nm_points(points), "side": layers[layer], "max_height": nm(height * NM)})
     return areas
 
 
@@ -499,8 +521,11 @@ def sheet_resolver(board: Any):
     return resolve
 
 
-def read_board(board: Any, zone_net_weight: float = 0.2) -> tuple[dict, dict[str, Any]]:
-    """Board model for the core and the footprints by KIID."""
+def read_board(board: Any) -> tuple[dict, dict[str, Any]]:
+    """Board for the core and the footprints by KIID.
+
+    The pads of all footprints are in ``pads``, the footprints name theirs by ID.
+    """
     footprints = list(board.get_footprints())
     shapes = list(board.get_shapes())
     zones = list(board.get_zones())
@@ -532,23 +557,29 @@ def read_board(board: Any, zone_net_weight: float = 0.2) -> tuple[dict, dict[str
             by_id[key] = fp
 
     rule_areas = []
-    copper_zone_nets = set()
+    copper_zones = []
     for zone in zones:
         if zone.is_rule_area():
             area = rule_area_model(zone)
             if area is not None:
                 rule_areas.append(area)
         elif zone.net is not None and zone.net.name:
-            copper_zone_nets.add(zone.net.name)
+            copper_zones.append({"id": zone.id.value, "net": zone.net.name, "name": zone.name})
 
+    pads = [pad for fp in models for pad in fp["pads"]]
+    for fp in models:
+        fp["pads"] = [pad["id"] for pad in fp["pads"]]
     model = {
-        "outlines": board_outlines(shapes),
+        "layers": copper_layers(board),
+        "outline": board_outlines(shapes),
+        "pads": pads,
+        "zones": copper_zones,
         "footprints": models,
         "rule_areas": rule_areas,
         "height_areas": height_areas(board, shapes, board.get_text(), [z for z in zones if z.is_rule_area()]),
-        "nets": {name: {"weight": zone_net_weight} for name in sorted(copper_zone_nets)},
     }
     return model, by_id
+
 
 
 def can_flip(board: Any, version: tuple[int, int, int] | None) -> bool:

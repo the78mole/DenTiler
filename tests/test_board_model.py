@@ -60,6 +60,7 @@ def make_footprint(
     fp.layer = BoardLayer.BL_F_Cu
     for number, (px, py, net) in enumerate(pads, start=1):
         pad = Pad()
+        pad.id.value = f"{kiid}-{number}"
         pad.number = str(number)
         pad.position = Vector2.from_xy_mm(px, py)
         pad.net = Net(name=net)
@@ -165,18 +166,22 @@ def test_point_in_polygon():
 # --- kicad-python objects ---------------------------------------------------
 
 
-def test_footprint_in_local_coordinates():
-    """Courtyard and pads come without the rotation of the footprint.
+def test_footprint_in_board_coordinates():
+    """Courtyard and pads come in nanometres on the board, pads as digger-board names them;
+    the core takes the rotation of the footprint out.
 
-    @relation(ARCH-007, PLA-026, scope=function)
+    @relation(ARCH-003, ARCH-007, PLA-026, scope=function)
     """
     fp = make_footprint("k1", "R1", 10, 20, rotation=90, pads=[(1, 0, "GND"), (-1, 0, "")], height="3 mm")
     model = bm.footprint_model(fp, "/Power/", ["grp"], routed=True)
-    assert model["position"] == [10.0, 20.0]
+    assert model["position"] == [10_000_000, 20_000_000]
     assert model["rotation"] == 90.0
-    assert model["courtyard"] == {"min": [-2.0, -1.0], "max": [2.0, 1.0]}
-    assert model["pads"] == [{"position": [1.0, 0.0], "net": "GND"}, {"position": [-1.0, 0.0], "net": None}]
-    assert model["height"] == 3.0
+    assert bm.bbox(model["courtyard"]) == {"min": [9_000_000, 18_000_000], "max": [11_000_000, 22_000_000]}
+    assert model["pads"] == [
+        {"id": "k1-1", "net": "GND", "component": "R1", "number": "1", "position": [10_000_000, 19_000_000], "drill": None},
+        {"id": "k1-2", "net": "", "component": "R1", "number": "2", "position": [10_000_000, 21_000_000], "drill": None},
+    ]
+    assert model["height"] == 3_000_000
     assert model["sheet"] == "/Power/" and model["groups"] == ["grp"] and model["routed"] is True
     assert model["tht"] is False and model["side"] == "top"
     assert model["side_rule"] is None
@@ -205,7 +210,7 @@ def test_through_hole_and_missing_courtyard():
     assert bm.footprint_model(fp, None, [], False) is None
     box = type("Box", (), {"pos": Vector2.from_xy_mm(-1, -2), "size": Vector2.from_xy_mm(2, 4)})()
     model = bm.footprint_model(fp, None, [], False, fallback=box)
-    assert model["courtyard"] == {"min": [-1.0, -2.0], "max": [1.0, 2.0]}
+    assert model["courtyard"] == [[-1_000_000, -2_000_000], [1_000_000, -2_000_000], [1_000_000, 2_000_000], [-1_000_000, 2_000_000]]
     assert model["height"] is None
 
 
@@ -218,8 +223,10 @@ def test_board_outline_from_segments_and_arcs():
     shapes = [segment(0, 0, 10, 0), segment(10, 0, 10, 10), arc, segment(0, 10, 0, 0), segment(0, 0, 3, 3, BoardLayer.BL_F_SilkS)]
     outlines = bm.board_outlines(shapes)
     assert len(outlines) == 1
-    ys = [p[1] for p in outlines[0]]
-    assert max(ys) == pytest.approx(15.0, abs=1e-3)
+    points = outlines[0]["points"]
+    assert outlines[0]["width"] == 0 and points[0] == points[-1]  # closed polyline of digger-board
+    assert all(isinstance(value, int) for point in points for value in point)
+    assert max(y for _, y in points) == pytest.approx(15_000_000, abs=1_000)
 
 
 def test_rule_areas():
@@ -227,8 +234,8 @@ def test_rule_areas():
     square = [(0, 0), (5, 0), (5, 5), (0, 5)]
     keepout = bm.rule_area_model(rule_area(square, keepout_footprints=True, name="no parts"))
     assert keepout["keepout_footprints"] is True and keepout["placement"] is None
-    assert keepout["sides"] == ["top", "bottom"]
-    assert keepout["polygon"] == [[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [0.0, 5.0]]
+    assert keepout["layers"] == ["F.Cu", "B.Cu"]
+    assert keepout["polygon"] == [[0, 0], [5_000_000, 0], [5_000_000, 5_000_000], [0, 5_000_000]]
     area = bm.rule_area_model(
         rule_area(
             square,
@@ -298,7 +305,7 @@ def test_height_areas_from_shapes_and_texts():
     far_label.value = "1mm"
     areas = bm.height_areas(Board(), [rect], [label, far_label], [])
     assert areas == [
-        {"polygon": [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], "side": "top", "max_height": 2.5}
+        {"polygon": [[0, 0], [10_000_000, 0], [10_000_000, 10_000_000], [0, 10_000_000]], "side": "top", "max_height": 2_500_000}
     ]
 
 
@@ -515,3 +522,99 @@ def test_side_fields_are_one_commit():
     assert fl.write_side_rules(board, [a, b], "both", "DenTiler") == 2
     assert board.calls == ["begin", ("update", ["k11", "k12"]), ("push", "DenTiler")]
     assert fl.write_side_rules(FakeBoard(), [], "both", "x") == 0
+
+
+def test_copper_layers_as_digger_board_names_them():
+    """@relation(ARCH-003, scope=function)"""
+
+    class Board:
+        def __init__(self, count):
+            self.count = count
+
+        def get_copper_layer_count(self):
+            if self.count is None:
+                raise RuntimeError("no API")
+            return self.count
+
+    assert bm.copper_layers(Board(4)) == [{"name": "F.Cu"}, {"name": "In1.Cu"}, {"name": "In2.Cu"}, {"name": "B.Cu"}]
+    assert bm.copper_layers(Board(None)) == [{"name": "F.Cu"}, {"name": "B.Cu"}]
+    assert bm.zone_layers([BoardLayer.BL_B_Cu, BoardLayer.BL_In1_Cu]) == ["B.Cu"]
+
+
+def test_read_board_output_is_placed_by_the_core(monkeypatch):
+    """What :func:`read_board` writes is what the built core reads (ARCH-003): the pads of all
+    footprints move to the board, the footprints name them by ID, copper zones carry their net.
+
+    @relation(ARCH-003, ARCH-007, PLA-033, scope=function)
+    """
+    import os
+
+    from dentiler import core
+
+    built = ROOT / "target" / "debug" / core.executable_name()
+    if not built.is_file():
+        if os.environ.get("CI"):
+            pytest.fail(f"Core missing: {built}. Forgot cargo build?")
+        pytest.skip("Core not built (cargo build)")
+    monkeypatch.setenv(core.ENV_OVERRIDE, str(built))
+
+    gnd = Zone()
+    gnd.type = ZoneType.ZT_COPPER
+    gnd.id.value = "z1"
+    gnd.layers = [BoardLayer.BL_B_Cu]
+    gnd.outline = polygon([(0, 0), (30, 0), (30, 30), (0, 30)])
+    gnd.net = Net(name="GND")
+
+    class Board:
+        name = "test.kicad_pcb"
+
+        def __init__(self):
+            self.footprints = [
+                make_footprint("u1", "U1", 50, 50, rotation=180, pads=[(1, 0, "GND"), (-1, 0, "SIG")]),
+                make_footprint("r1", "R1", 60, 50, rotation=90, pads=[(1, 0, "SIG"), (-1, 0, "GND")]),
+            ]
+
+        def get_footprints(self):
+            return self.footprints
+
+        def get_shapes(self):
+            return [segment(0, 0, 30, 0), segment(30, 0, 30, 30), segment(30, 30, 0, 30), segment(0, 30, 0, 0)]
+
+        def get_zones(self):
+            return [gnd]
+
+        def get_groups(self):
+            return []
+
+        def get_tracks(self):
+            return []
+
+        def get_vias(self):
+            return []
+
+        def get_text(self):
+            return []
+
+        def get_project(self):
+            raise RuntimeError("no project in the test")
+
+        def get_copper_layer_count(self):
+            return 2
+
+        def get_layer_by_name(self, name):
+            return BoardLayer.BL_UNDEFINED
+
+        def get_item_bounding_box(self, items):
+            return [] if isinstance(items, list) else None
+
+    model, by_id = bm.read_board(Board())
+    assert sorted(by_id) == ["r1", "u1"]
+    assert [pad["id"] for pad in model["pads"]] == ["u1-1", "u1-2", "r1-1", "r1-2"]
+    assert model["footprints"][0]["pads"] == ["u1-1", "u1-2"]
+    assert model["zones"] == [{"id": "z1", "net": "GND", "name": ""}]
+    assert model["layers"] == [{"name": "F.Cu"}, {"name": "B.Cu"}]
+
+    result = core.run_core("place", {"board": model, "settings": {"scope": "unplaced", "seed": 1, "iterations": 2000}})
+    assert sorted(p["id"] for p in result["placements"]) == ["r1", "u1"]
+    # Both nets connect the two footprints: the pads were found by ID and lie in the right place.
+    assert result["after"]["wirelength"] < result["before"]["wirelength"]

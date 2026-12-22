@@ -274,7 +274,7 @@ def run_placement(board, scope: str, selection: list[str], say) -> int:
     placement = placement_settings()
     settings = core_settings(placement)
     try:
-        model, footprints = read_board(board, zone_net_weight=placement["zone_net_weight"])
+        model, footprints = read_board(board)
     except Exception as error:  # noqa: BLE001
         say(_("The board cannot be read: {error}").format(error=error_text(error)))
         return 1

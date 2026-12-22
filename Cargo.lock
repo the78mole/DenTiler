@@ -6,6 +6,16 @@ version = 4
 name = "dentiler-core"
 version = "0.0.0"
 dependencies = [
+ "digger-board",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "digger-board"
+version = "0.1.0"
+source = "git+https://github.com/the78mole/DiggerRouter?tag=digger-board%2Fv0.1.0#f22c8ccea582ad7e4c12881f551fcfcb04e61a28"
+dependencies = [
  "serde",
  "serde_json",
 ]

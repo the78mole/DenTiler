@@ -146,6 +146,33 @@ def test_override_must_be_an_executable_core(tmp_path, monkeypatch):
         assert core.check_core_path(named) == named.resolve()
 
 
+MM = 1_000_000
+
+
+def board_with_outline(size):
+    """A board in the format of digger-board, square with ``size`` mm or without an edge."""
+    points = [[0, 0], [size * MM, 0], [size * MM, size * MM], [0, size * MM], [0, 0]] if size else []
+    return {"layers": [{"name": "F.Cu"}, {"name": "B.Cu"}], "outline": [{"points": points, "width": 0}] if size else []}
+
+
+def pad(kiid, x, net):
+    """The pad of footprint ``kiid`` at its origin (x mm, 50 mm)."""
+    return {"id": f"{kiid}-1", "net": net, "component": kiid.upper(), "position": [x * MM, 50 * MM]}
+
+
+def footprint(kiid, x, half=1):
+    """A footprint at (x mm, 50 mm) with a square courtyard; its pad comes from :func:`pad`."""
+    x0, x1, y0, y1 = (x - half) * MM, (x + half) * MM, (50 - half) * MM, (50 + half) * MM
+    return {
+        "id": kiid,
+        "reference": kiid.upper(),
+        "position": [x * MM, 50 * MM],
+        "side": "top",
+        "courtyard": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+        "pads": [f"{kiid}-1"],
+    }
+
+
 def test_core_places_a_board(built_core):
     """The plugin sends a board and gets placements and figures back.
 
@@ -153,24 +180,11 @@ def test_core_places_a_board(built_core):
     """
     import dentiler_place
 
-    def footprint(kiid, x, net):
-        return {
-            "id": kiid,
-            "reference": kiid.upper(),
-            "position": [x, 50.0],
-            "side": "top",
-            "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
-            "pads": [{"position": [0.0, 0.0], "net": net}],
-        }
-
     board = {
-        "outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
+        **board_with_outline(20),
+        "pads": [pad("r1", 30, "A"), pad("r2", 35, "A"), pad("r3", 40, "A")],
         # r3 is far too big for the board.
-        "footprints": [
-            footprint("r1", 30.0, "A"),
-            footprint("r2", 35.0, "A"),
-            {**footprint("r3", 40.0, "A"), "courtyard": {"min": [-30, -30], "max": [30, 30]}},
-        ],
+        "footprints": [footprint("r1", 30), footprint("r2", 35), footprint("r3", 40, half=30)],
     }
     result = core.run_core("place", {"board": board, "settings": {"scope": "unplaced", "time_limit": 5}})
     assert sorted(p["id"] for p in result["placements"]) == ["r1", "r2"]
@@ -183,7 +197,7 @@ def test_core_places_a_board(built_core):
 
 def test_place_without_outline_is_reported(built_core):
     with pytest.raises(core.CoreError) as error:
-        core.run_core("place", {"board": {"outlines": []}})
+        core.run_core("place", {"board": board_with_outline(None)})
     assert error.value.code == "no_board_outline"
 
 
@@ -194,20 +208,7 @@ def test_flipped_footprints_are_reported(built_core):
     """
     import dentiler_place
 
-    board = {
-        "outlines": [[[0, 0], [20, 0], [20, 20], [0, 20]]],
-        "footprints": [
-            {
-                "id": "j1",
-                "reference": "J1",
-                "position": [40.0, 50.0],
-                "side": "top",
-                "tht": True,
-                "side_rule": "bottom",
-                "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
-            }
-        ],
-    }
+    board = {**board_with_outline(20), "footprints": [{**footprint("j1", 40), "pads": [], "tht": True, "side_rule": "bottom"}]}
     result = core.run_core("place", {"board": board, "settings": {"scope": "unplaced"}})
     assert result["placements"][0]["side"] == "bottom" and result["placements"][0]["flipped"] is True
     assert "Flipped to the other side: J1" in dentiler_place.summary(result)
@@ -219,18 +220,9 @@ def test_flipped_footprints_are_reported(built_core):
 
 def progress_board(count=6):
     return {
-        "outlines": [[[0, 0], [30, 0], [30, 30], [0, 30]]],
-        "footprints": [
-            {
-                "id": f"r{k}",
-                "reference": f"R{k}",
-                "position": [40.0 + 3 * k, 50.0],
-                "side": "top",
-                "courtyard": {"min": [-1.0, -1.0], "max": [1.0, 1.0]},
-                "pads": [{"position": [0.0, 0.0], "net": "A"}],
-            }
-            for k in range(count)
-        ],
+        **board_with_outline(30),
+        "pads": [pad(f"r{k}", 40 + 3 * k, "A") for k in range(count)],
+        "footprints": [footprint(f"r{k}", 40 + 3 * k) for k in range(count)],
     }
 
 
@@ -272,7 +264,7 @@ def test_cancel_stops_the_core(built_core):
 
 def test_errors_come_through_with_progress(built_core):
     with pytest.raises(core.CoreError) as error:
-        core.run_core_with_progress("place", {"board": {"outlines": []}}, lambda event: True)
+        core.run_core_with_progress("place", {"board": board_with_outline(None)}, lambda event: True)
     assert error.value.code == "no_board_outline"
 
 

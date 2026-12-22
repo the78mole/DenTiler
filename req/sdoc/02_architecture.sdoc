@@ -71,7 +71,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 16dc7bb3ac7c4d7db20ca90fc205ffa3
 UID: ARCH-003
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Placement core in Rust
 STATEMENT: >>>
@@ -84,6 +84,9 @@ COMMENT: >>>
 [Claude] Merged from DiggerRouter ARCH-003 and ARCH-013 on 14.12.2026. ARCH-013 planned placement as a module in the routing core of DiggerRouter. DenTiler is a repository of its own with a core of its own. Decided on 20.12.2026: DenTiler and DiggerRouter share the board model as a common Rust library. It lives as a crate of its own in the Cargo workspace of DiggerRouter and DenTiler includes it as a Git dependency pinned to a tag. Following the single responsibility principle, the crate contains only the board model, no routing and no placement logic.
 <<<
 COMMENT: >>>
+[Claude] Implemented on 21.12.2026: the core includes digger-board as a Git dependency pinned to the tag digger-board/v0.1.0 (core/Cargo.toml) and reads the board with its types (core/src/input.rs): stackup, pads, nets, copper zones, board edge, net classes and rules. Footprints with courtyard, placement rule areas and height areas are not part of digger-board v0.1.0; they travel next to the board in the same JSON object until digger-board describes them. The pull request lists what digger-board still lacks for this.
+<<<
+COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Platzierungs-Kern in Rust
@@ -93,6 +96,8 @@ Aussage: Das Plugin muss die Platzierung der Bauteile in einem Platzierungs-Kern
 Begründung: Die Platzierung ist rechenintensiv wie die Wegsuche. Rust bietet dafür die nötige Geschwindigkeit.
 
 Kommentar: [Claude] Am 14.12.2026 aus DiggerRouter ARCH-003 und ARCH-013 zusammengeführt. ARCH-013 sah die Platzierung als Modul im Routing-Kern von DiggerRouter vor. DenTiler ist ein eigenes Repository mit eigenem Kern. Am 20.12.2026 entschieden: DenTiler und DiggerRouter teilen das Modell der Platine als gemeinsame Rust-Bibliothek. Sie liegt als eigenes Crate im Cargo-Workspace von DiggerRouter, DenTiler bindet sie als Git-Abhängigkeit auf ein Tag ein. Nach dem Single-Responsibility-Prinzip enthält das Crate nur das Platinenmodell, keine Routing- und keine Platzierungslogik.
+
+Kommentar: [Claude] Am 21.12.2026 umgesetzt: Der Kern bindet digger-board als Git-Abhängigkeit auf das Tag digger-board/v0.1.0 ein (core/Cargo.toml) und liest die Platine mit dessen Typen ein (core/src/input.rs): Lagenaufbau, Pads, Netze, Kupferflächen, Platinenkontur, Netzklassen und Regeln. Bauteile mit Courtyard, Platzierungs-Regelflächen und Höhenbereiche kennt digger-board v0.1.0 nicht; sie stehen im selben JSON-Objekt neben der Platine, bis digger-board sie beschreibt. Was digger-board dafür noch fehlt, listet der Pull Request auf.
 <<<
 RELATIONS:
 - TYPE: Parent

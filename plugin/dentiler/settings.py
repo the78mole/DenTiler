@@ -178,7 +178,7 @@ def placement_settings(config_dir: Path | None = None, data: dict | None = None)
 
 def core_settings(placement: dict) -> dict:
     """The placement settings as the core expects them (``none`` becomes ``null``)."""
-    result = {key: value for key, value in placement.items() if key != "zone_net_weight"}
+    result = dict(placement)
     side = result.get("preferred_side")
     result["preferred_side"] = side if side in ("top", "bottom") else None
     return result

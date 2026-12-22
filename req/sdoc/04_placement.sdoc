@@ -678,6 +678,9 @@ RATIONALE: >>>
 DenTiler must be usable without DiggerRouter as well. The notice shows the user why the placement is looser and that it can be improved with DiggerRouter.
 <<<
 COMMENT: >>>
+[Claude] State on 21.12.2026: still open. The core reads the board with digger-board (tag digger-board/v0.1.0, see ARCH-003), whose model carries what the estimate needs: widths and clearances of the net classes (NetClass), the rules of the board (Rules) and the copper layers (layers). The plugin does not fill net classes and rules yet, and the core still keeps the fixed reserve "spacing" between courtyards. The trial run with the DiggerRouter routing core is missing; the result reports it as skipped (routing_trial_skipped).
+<<<
+COMMENT: >>>
 [DE] Deutsche Originalfassung:
 
 Titel: Platz für Leiterbahnen
@@ -685,6 +688,8 @@ Titel: Platz für Leiterbahnen
 Aussage: Das Plugin muss zwischen den Bauteilen so viel Platz lassen, wie die Leiterbahnen brauchen, die dort voraussichtlich verlaufen. Es muss dafür die Breiten und Abstände der Netzklassen und die Zahl der nutzbaren Lagen berücksichtigen. In der Regel genügt eine Schätzung. Ist die Reserve knapp, muss das Plugin die Platzierung mit einem Probelauf des Routing-Kerns von DiggerRouter für die beteiligten Netze prüfen. Versorgungs- und Massenetze darf es dabei auslassen. Ist DiggerRouter nicht installiert oder passt sein Routing-Kern nicht zur erwarteten Protokollversion, muss das Plugin ohne Probelauf platzieren und knappe Stellen mit einer größeren Reserve schätzen. Es muss im Ergebnis melden, dass der Probelauf entfallen ist, und darf deshalb nicht abbrechen.
 
 Begründung: DenTiler muss auch ohne DiggerRouter nutzbar sein. Der Hinweis zeigt dem Nutzer, warum die Platzierung lockerer ausfällt, und dass er sie mit DiggerRouter verbessern kann.
+
+Kommentar: [Claude] Stand 21.12.2026: noch offen. Der Kern liest die Platine mit digger-board ein (Tag digger-board/v0.1.0, siehe ARCH-003), dessen Modell enthält, was die Schätzung braucht: Breiten und Abstände der Netzklassen (NetClass), die Regeln der Platine (Rules) und die Kupferlagen (layers). Das Plugin füllt Netzklassen und Regeln noch nicht, und der Kern hält weiter die feste Reserve "spacing" zwischen den Courtyards. Der Probelauf mit dem Routing-Kern von DiggerRouter fehlt; das Ergebnis meldet ihn als entfallen (routing_trial_skipped).
 <<<
 RELATIONS:
 - TYPE: Parent
