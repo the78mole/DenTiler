@@ -176,7 +176,7 @@ echo '{"schema": 2, "command": "ping"}' | dentiler-core run
 ```
 
 The command `place` takes the board in the format of the board model
-[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.0/board),
+[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.1/board),
 which DenTiler shares with DiggerRouter (ARCH-003): nanometres, board
 coordinates, copper layers, pads, copper zones and board edge. Next to it in the
 same object come what only placement needs: footprints with courtyard and the
