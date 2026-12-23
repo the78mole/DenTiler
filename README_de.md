@@ -183,7 +183,7 @@ echo '{"schema": 2, "command": "ping"}' | dentiler-core run
 ```
 
 Der Befehl `place` nimmt die Platine im Format des Platinenmodells
-[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.0/board)
+[digger-board](https://github.com/the78mole/DiggerRouter/tree/digger-board/v0.1.1/board)
 entgegen, das DenTiler mit DiggerRouter teilt (ARCH-003): Nanometer,
 Platinenkoordinaten, Kupferlagen, Pads, Kupferflächen und Platinenkontur.
 Daneben im selben Objekt steht, was nur die Platzierung braucht: Bauteile mit

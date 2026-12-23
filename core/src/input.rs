@@ -2,7 +2,7 @@
 //! model of the placement ([`crate::model`]).
 //!
 //! The board is a board of the shared board model [`digger_board`]
-//! (DiggerRouter, tag `digger-board/v0.1.0`, ARCH-003): stackup, net classes,
+//! (DiggerRouter, tag `digger-board/v0.1.1`, ARCH-003): stackup, net classes,
 //! nets, pads, tracks, vias, copper zones, keepouts and the board edge, in
 //! nanometres and in board coordinates. DenTiler reads it with the same
 //! types as the routing core of DiggerRouter and builds nothing of it again.

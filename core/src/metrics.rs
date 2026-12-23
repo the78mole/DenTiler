@@ -4,10 +4,14 @@
 //! over its pads, the same figure the ratsnest of KiCad shows (as in
 //! DiggerRouter SIG-019).
 //!
-//! @relation(PLA-030, PLA-031, PLA-043, scope=file)
+//! @relation(ARCH-003, PLA-030, PLA-031, PLA-043, scope=file)
 
 use crate::geometry::{segments_cross_properly, Point};
+use digger_board::geom::Pt;
 use serde::Serialize;
+
+/// Nanometres per millimetre.
+const NM: f64 = 1_000_000.0;
 
 /// Figures of one state of the board.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -18,39 +22,22 @@ pub struct Figures {
     pub crossings: u64,
 }
 
-/// Edges of the minimum spanning tree over some points (Prim, O(n²)).
+/// Edges of the minimum spanning tree over some points.
+///
+/// The tree comes from the shared board model digger-board
+/// ([`digger_board::status::spanning_tree`]), so DenTiler draws the same
+/// ratsnest lines as DiggerRouter, also when several lines are equally long
+/// (ARCH-003). It compares exactly on whole nanometres; the points are
+/// rounded to 1 nm for that.
 pub fn spanning_tree(points: &[Point]) -> Vec<(Point, Point)> {
-    let n = points.len();
-    if n < 2 {
-        return Vec::new();
-    }
-    let mut in_tree = vec![false; n];
-    let mut best = vec![f64::INFINITY; n];
-    let mut parent = vec![0usize; n];
-    let mut edges = Vec::with_capacity(n - 1);
-    best[0] = 0.0;
-    for _ in 0..n {
-        let mut next = usize::MAX;
-        for i in 0..n {
-            if !in_tree[i] && (next == usize::MAX || best[i] < best[next]) {
-                next = i;
-            }
-        }
-        in_tree[next] = true;
-        if next != 0 {
-            edges.push((points[parent[next]], points[next]));
-        }
-        for i in 0..n {
-            if !in_tree[i] {
-                let d = points[next].distance(points[i]);
-                if d < best[i] {
-                    best[i] = d;
-                    parent[i] = next;
-                }
-            }
-        }
-    }
-    edges
+    let nm: Vec<Pt> = points
+        .iter()
+        .map(|p| Pt::new((p.x * NM).round() as i64, (p.y * NM).round() as i64))
+        .collect();
+    digger_board::status::spanning_tree(&nm)
+        .into_iter()
+        .map(|(a, b)| (points[a], points[b]))
+        .collect()
 }
 
 /// Figures for nets given as lists of pad positions.
@@ -98,6 +85,28 @@ mod tests {
         assert_eq!(tree.len(), 3);
         let length: f64 = tree.iter().map(|(a, b)| a.distance(*b)).sum();
         assert!((length - 3.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn equally_long_edges_follow_digger_board() {
+        // Every corner of the square is 1 mm from two others: of equally near
+        // points the lowest index comes first, and the last corner joins the
+        // corner that was in the tree first, as in digger-board.
+        let points = [
+            Point::new(0.0, 0.0),
+            Point::new(1.0, 1.0),
+            Point::new(1.0, 0.0),
+            Point::new(0.0, 1.0),
+        ];
+        let tree = spanning_tree(&points);
+        assert_eq!(
+            tree,
+            [
+                (points[0], points[2]),
+                (points[2], points[1]),
+                (points[0], points[3]),
+            ]
+        );
     }
 
     #[test]
