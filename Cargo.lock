@@ -14,7 +14,7 @@ dependencies = [
 [[package]]
 name = "digger-board"
 version = "0.1.1"
-source = "git+https://github.com/the78mole/DiggerRouter?tag=digger-board%2Fv0.1.1#91028c7ee34b92dd0f0cd76aa3598d1da41560a7"
+source = "git+https://github.com/the78mole/DiggerRouter?tag=v0.28.1#4dc88a3ebce931386442d1ba86dde7359ce98276"
 dependencies = [
  "serde",
  "serde_json",
