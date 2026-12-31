@@ -5,4 +5,4 @@ coverage==7.18.0
 defusedxml==0.7.1
 jsonschema==4.26.0
 # Protocol buffers for kicad-python in the tests (see tests/requirements-kicad.txt).
-protobuf==5.29.6
+protobuf==7.37.1
